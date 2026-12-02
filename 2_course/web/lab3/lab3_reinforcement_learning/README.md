@@ -1,7 +1,5 @@
 # Лабораторная работа №3
 
-> **Веб-приложение на JSF, проверяющее попадание точки в область и получающее рекомендуемый радиус от агента обучения с подкреплением через Kafka**
-
 ![Java](https://img.shields.io/badge/Java-ED8B00?style=flat&logo=openjdk&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat&logo=postgresql&logoColor=white)

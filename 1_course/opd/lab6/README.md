@@ -1,7 +1,5 @@
 # Лабораторная работа №6
 
-> **Лабораторная работа по программированию обработки прерываний на ассемблере**
-
 ![Assembly](https://img.shields.io/badge/Assembly-6E4C13?style=flat&logo=assemblyscript&logoColor=white)
 
 ## Описание проекта

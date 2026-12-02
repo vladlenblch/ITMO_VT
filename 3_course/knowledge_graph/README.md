@@ -1,7 +1,5 @@
 # Графы знаний - Учебный проект
 
-> **Проект по графам знаний на примере Dota 2**
-
 ![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white)
 ![OWL](https://img.shields.io/badge/OWL-005A9C?style=flat)
 ![SPARQL](https://img.shields.io/badge/SPARQL-005A9C?style=flat)

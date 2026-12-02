@@ -1,7 +1,5 @@
 # Основы профессиональной деятельности - Комплекс лабораторных работ
 
-> **Сборник лабораторных работ по ОПД**
-
 ![Bash](https://img.shields.io/badge/Bash-4EAA25?style=flat&logo=gnubash&logoColor=white)
 ![Assembly](https://img.shields.io/badge/Assembly-6E4C13?style=flat&logo=assemblyscript&logoColor=white)
 

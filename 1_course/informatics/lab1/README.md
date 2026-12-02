@@ -1,7 +1,5 @@
 # Лабораторная работа №1
 
-> **Программа для перевода чисел между различными системами счисления**
-
 ![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white)
 
 ## Описание проекта

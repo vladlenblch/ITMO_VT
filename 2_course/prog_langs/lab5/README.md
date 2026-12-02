@@ -1,7 +1,5 @@
 # Лабораторная работа №5
 
-> **Интерактивный REPL целочисленных выражений: Shunting Yard → AST → вычисление**
-
 ![C#](https://img.shields.io/badge/C%23-239120?style=flat&logo=csharp&logoColor=white)
 
 ## Описание проекта

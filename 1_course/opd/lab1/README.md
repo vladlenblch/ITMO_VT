@@ -1,7 +1,5 @@
 # Лабораторная работа №1
 
-> **Лабораторная работа по работе с файловой системой Linux**
-
 ![Bash](https://img.shields.io/badge/Bash-4EAA25?style=flat&logo=gnubash&logoColor=white)
 
 ## Описание проекта

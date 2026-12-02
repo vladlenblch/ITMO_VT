@@ -1,7 +1,5 @@
 # Лабораторная работа №2
 
-> **Java + JavaScript веб-приложение для проверки попадания точки в область на плоскости**
-
 ![Java](https://img.shields.io/badge/Java-ED8B00?style=flat&logo=openjdk&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat&logo=javascript&logoColor=black)
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=flat&logo=html5&logoColor=white)

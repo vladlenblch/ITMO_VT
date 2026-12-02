@@ -1,7 +1,5 @@
 # Лабораторная работа №4
 
-> **Потоковая визуализация фрактала Коллатца: C# генерирует кадры, Python отображает с FPS**
-
 ![C#](https://img.shields.io/badge/C%23-239120?style=flat&logo=csharp&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white)
 

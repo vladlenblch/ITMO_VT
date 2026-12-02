@@ -1,7 +1,5 @@
 # Архитектура компьютера - Комплекс лабораторных работ
 
-> **Сборник лабораторных работ, дополнительных заданий и практических работ по архитектуре компьютера**
-
 ![Assembly](https://img.shields.io/badge/Assembly-6E4C13?style=flat&logo=assemblyscript&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white)
 

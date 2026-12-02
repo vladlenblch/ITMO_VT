@@ -1,7 +1,5 @@
 # Веб-программирование - Комплекс лабораторных работ
 
-> **Сборник лабораторных работ и дополнительных заданий по веб-программированию**
-
 ![Java](https://img.shields.io/badge/Java-ED8B00?style=flat&logo=openjdk&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat&logo=javascript&logoColor=black)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-6DB33F?style=flat&logo=springboot&logoColor=white)

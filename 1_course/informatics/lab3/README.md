@@ -1,7 +1,5 @@
 # Лабораторная работа №3
 
-> **Программа для работы с регулярными выражениями и обработки текстовых данных**
-
 ![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white)
 
 ## Описание проекта

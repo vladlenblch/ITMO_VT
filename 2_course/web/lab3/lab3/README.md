@@ -1,7 +1,5 @@
 # Лабораторная работа №3
 
-> **Java + PrimeFaces веб-приложение для проверки попадания точки в область и сохранения результатов в БД**
-
 ![Java](https://img.shields.io/badge/Java-ED8B00?style=flat&logo=openjdk&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat&logo=javascript&logoColor=black)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat&logo=postgresql&logoColor=white)

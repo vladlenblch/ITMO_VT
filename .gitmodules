@@ -1,0 +1,3 @@
+[submodule "3_course/knowledge_graph/dota2-counterpick-knowledge-graph"]
+	path = 3_course/knowledge_graph/dota2-counterpick-knowledge-graph
+	url = https://github.com/vladlenblch/dota2-counterpick-knowledge-graph.git

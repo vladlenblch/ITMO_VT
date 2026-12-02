@@ -1,7 +1,5 @@
 # Системы искусственного интеллекта - Комплекс лабораторных работ
 
-> **Сборник лабораторных работ по системам искусственного интеллекта**
-
 ![Prolog](https://img.shields.io/badge/Prolog-E61B23?style=flat)
 ![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white)
 ![Jupyter](https://img.shields.io/badge/Jupyter-F37626?style=flat&logo=jupyter&logoColor=white)

@@ -1,7 +1,5 @@
 # Лабораторная работа №5
 
-> **Программа для анализа арифметических операций с двоичными числами и построения графиков**
-
 ![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white)
 
 ## Описание проекта

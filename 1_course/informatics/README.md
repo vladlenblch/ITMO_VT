@@ -1,7 +1,5 @@
 # Информатика - Комплекс лабораторных работ
 
-> **Сборник аннотаций, лабораторных работ и дополнительных заданий по информатике**
-
 ![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white)
 
 ## О проекте

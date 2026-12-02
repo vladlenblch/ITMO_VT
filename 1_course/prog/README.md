@@ -1,7 +1,5 @@
 # Программирование - Комплекс лабораторных работ
 
-> **Сборник лабораторных работ по программированию**
-
 ![Java](https://img.shields.io/badge/Java-ED8B00?style=flat&logo=openjdk&logoColor=white)
 
 ## О проекте
