@@ -1,0 +1,264 @@
+% !TeX program = xelatex
+% Сборка из lab4: latexmk -xelatex report.tex
+\documentclass[12pt,a4paper]{article}
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setdefaultlanguage{russian}
+\setotherlanguage{english}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{Liberation Serif}}
+\IfFontExistsTF{Arial}{\setsansfont{Arial}}{\setsansfont{Liberation Sans}}
+\IfFontExistsTF{PT Mono}{\setmonofont[Scale=0.86]{PT Mono}\newfontfamily\cyrillicfonttt[Scale=0.86]{PT Mono}}{\setmonofont[Scale=0.86]{DejaVu Sans Mono}\newfontfamily\cyrillicfonttt[Scale=0.86]{DejaVu Sans Mono}}
+
+\usepackage[left=25mm,right=20mm,top=20mm,bottom=20mm]{geometry}
+\usepackage{setspace}
+\setstretch{1.08}
+\usepackage{indentfirst}
+\setlength{\parindent}{1.25cm}
+\setlength{\parskip}{2pt}
+\usepackage{array,tabularx,booktabs}
+\usepackage{enumitem}
+\setlist{nosep,topsep=3pt,leftmargin=1.5em}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{amsmath}
+\usepackage{titlesec}
+\titlespacing*{\section}{0pt}{12pt}{8pt}
+\titlespacing*{\subsection}{0pt}{10pt}{6pt}
+\usepackage{hyperref}
+\hypersetup{unicode=true,hidelinks,pdftitle={Лабораторная работа №4. Метод k-ближайших соседей},pdfauthor={Ларионов Владислав Васильевич}}
+\setlength{\emergencystretch}{3em}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+Федеральное государственное автономное образовательное учреждение высшего образования\par
+«Национальный исследовательский университет ИТМО»\par
+\vspace{1cm}
+Факультет Программной Инженерии и Компьютерной Техники\par
+\vfill
+{\Large\bfseries Лабораторная работа №4\par}
+\vspace{0.25cm}
+{\large (Модуль 2)\par}
+\vspace{0.6cm}
+По системам искусственного интеллекта\par
+\vspace{0.6cm}
+{\large\bfseries Метод $k$-ближайших соседей\par}
+\vspace{0.3cm}
+Классификация сортов вина\par
+\vfill
+\begin{flushright}
+\begin{minipage}{0.58\textwidth}
+Выполнил:\par
+Ларионов Владислав Васильевич\par
+Группа P3309\par
+\vspace{0.7cm}
+Проверил:\par
+Королева Юлия Александровна\par
+\end{minipage}
+\end{flushright}
+\vfill
+Санкт-Петербург, 2026
+\end{titlepage}
+\setcounter{page}{2}
+
+\section{Цель и постановка задачи}
+
+Цель работы --- исследовать набор характеристик вина и самостоятельно реализовать метод $k$-ближайших соседей для многоклассовой классификации. В рамках работы требовалось:
+\begin{enumerate}
+    \item получить описательную статистику и графически визуализировать данные, включая трёхмерное представление;
+    \item обработать пропуски и категориальные признаки, выполнить масштабирование;
+    \item построить две модели с разными наборами признаков: случайным и заранее фиксированным;
+    \item реализовать k-NN без готовых моделей машинного обучения;
+    \item сравнить модели на тестовой выборке при $k=3$, $k=5$ и $k=10$, построить матрицы ошибок.
+\end{enumerate}
+
+\section{Исходные данные}
+
+Файл \code{WineDataset.csv} содержит 178 наблюдений, 13 числовых признаков и целевой столбец \code{Wine}. Классы 1, 2 и 3 содержат соответственно 59, 71 и 48 объектов. Пропуски, категориальные признаки и полные дубликаты отсутствуют.
+
+\begin{table}[H]
+\centering
+\caption{Статистика признаков, часть 1}
+\scriptsize
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Признак & count & mean & std & min & max \\
+\midrule
+Alcohol & 178 & 13,001 & 0,812 & 11,030 & 14,830 \\
+Malic Acid & 178 & 2,336 & 1,117 & 0,740 & 5,800 \\
+Ash & 178 & 2,367 & 0,274 & 1,360 & 3,230 \\
+Alcalinity of ash & 178 & 19,495 & 3,340 & 10,600 & 30,000 \\
+Magnesium & 178 & 99,742 & 14,282 & 70,000 & 162,000 \\
+Total phenols & 178 & 2,295 & 0,626 & 0,980 & 3,880 \\
+Flavanoids & 178 & 2,029 & 0,999 & 0,340 & 5,080 \\
+Nonflavanoid phenols & 178 & 0,362 & 0,124 & 0,130 & 0,660 \\
+Proanthocyanins & 178 & 1,591 & 0,572 & 0,410 & 3,580 \\
+Color intensity & 178 & 5,058 & 2,318 & 1,280 & 13,000 \\
+Hue & 178 & 0,957 & 0,229 & 0,480 & 1,710 \\
+OD280/OD315 & 178 & 2,612 & 0,710 & 1,270 & 4,000 \\
+Proline & 178 & 746,893 & 314,907 & 278,000 & 1680,000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Статистика признаков, часть 2}
+\scriptsize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Признак & 1\% & 5\% & 25\% & 50\% \\
+\midrule
+Alcohol & 11,441 & 11,659 & 12,362 & 13,050 \\
+Malic Acid & 0,898 & 1,061 & 1,603 & 1,865 \\
+Ash & 1,700 & 1,920 & 2,210 & 2,360 \\
+Alcalinity of ash & 11,354 & 14,770 & 17,200 & 19,500 \\
+Magnesium & 78,000 & 80,850 & 88,000 & 98,000 \\
+Total phenols & 1,138 & 1,380 & 1,742 & 2,355 \\
+Flavanoids & 0,470 & 0,545 & 1,205 & 2,135 \\
+Nonflavanoid phenols & 0,140 & 0,190 & 0,270 & 0,340 \\
+Proanthocyanins & 0,420 & 0,730 & 1,250 & 1,555 \\
+Color intensity & 1,863 & 2,114 & 3,220 & 4,690 \\
+Hue & 0,548 & 0,570 & 0,782 & 0,965 \\
+OD280/OD315 & 1,290 & 1,462 & 1,938 & 2,780 \\
+Proline & 306,940 & 354,550 & 500,500 & 673,500 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Статистика признаков, часть 3}
+\scriptsize
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Признак & 75\% & 95\% & 99\% \\
+\midrule
+Alcohol & 13,678 & 14,222 & 14,473 \\
+Malic Acid & 3,083 & 4,456 & 5,542 \\
+Ash & 2,558 & 2,742 & 2,989 \\
+Alcalinity of ash & 21,500 & 25,000 & 28,500 \\
+Magnesium & 107,000 & 124,300 & 141,760 \\
+Total phenols & 2,800 & 3,275 & 3,596 \\
+Flavanoids & 2,875 & 3,498 & 3,791 \\
+Nonflavanoid phenols & 0,438 & 0,600 & 0,630 \\
+Proanthocyanins & 1,950 & 2,709 & 3,034 \\
+Color intensity & 6,200 & 9,598 & 11,018 \\
+Hue & 1,120 & 1,285 & 1,427 \\
+OD280/OD315 & 3,170 & 3,580 & 3,843 \\
+Proline & 985,000 & 1297,250 & 1522,360 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/feature_distributions.png}
+\caption{Распределения исходных переменных}
+\end{figure}
+
+Наиболее выраженная правая асимметрия наблюдается у \code{Magnesium}, \code{Malic Acid}, \code{Color intensity} и \code{Proline}. После приведения признаков к единому масштабу их центральные диапазоны показаны на рисунке ниже.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\linewidth]{figures/standardized_boxplots.png}
+\caption{Центральные диапазоны стандартизованных исходных признаков}
+\end{figure}
+
+Для трёхмерной визуализации использованы \code{Flavanoids}, \code{OD280/OD315 of diluted wines} и \code{Proline}. На графике классы образуют различимые области, хотя отдельные наблюдения пересекаются.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.83\linewidth]{figures/3d_distribution.png}
+\caption{Трёхмерное распределение объектов трёх классов}
+\end{figure}
+
+\section{Предварительная обработка}
+
+Данные стратифицированно разделены по классам: train содержит 142 объекта, test --- 36. В test вошли 12 объектов класса 1, 14 объектов класса 2 и 10 объектов класса 3. В коде предусмотрено заполнение числовых пропусков медианой train, а категориальных --- модой train с последующим one-hot-кодированием. Для данного файла эти операции не изменяют значения, поскольку пропуски и категориальные столбцы отсутствуют.
+
+Среднее $\mu_j$ и стандартное отклонение $\sigma_j$ каждого признака вычисляются только по train. Обе выборки преобразуются по формуле
+\begin{equation*}
+z_{ij}=\frac{x_{ij}-\mu_j^{\mathrm{train}}}{\sigma_j^{\mathrm{train}}}.
+\end{equation*}
+После преобразования средние признаков train равны нулю, а стандартные отклонения с \code{ddof=0} --- единице. Обработанные данные и принадлежность к выборке сохранены в \code{cleaned_wine.csv}.
+
+\section{Реализация метода k-ближайших соседей}
+
+Для модели 1 с \code{random_state=42} случайно выбраны шесть признаков: \code{OD280/OD315 of diluted wines}, \code{Color intensity}, \code{Alcohol}, \code{Proanthocyanins}, \code{Total phenols} и \code{Ash}.
+
+Для модели 2 до проведения эксперимента зафиксированы шесть признаков: \code{Flavanoids}, \code{OD280/OD315 of diluted wines}, \code{Total phenols}, \code{Proline}, \code{Hue} и \code{Proanthocyanins}.
+
+Для тестового объекта $x$ расстояние до каждого обучающего объекта $x_i$ вычисляется как
+\begin{equation*}
+d(x,x_i)=\sqrt{\sum_{j=1}^{p}(x_j-x_{ij})^2}.
+\end{equation*}
+Затем выбираются $k$ объектов с наименьшими расстояниями, а прогнозом становится самый частый класс среди соседей. Класс \code{KNN} реализован только средствами NumPy; готовые модели машинного обучения не используются.
+
+\section{Оценка качества}
+
+\begin{table}[H]
+\centering
+\caption{Accuracy на тестовой выборке}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Модель & $k=3$ & $k=5$ & $k=10$ \\
+\midrule
+Модель 1 & 0,9444 & \textbf{0,9722} & 0,9167 \\
+Модель 2 & \textbf{0,9722} & \textbf{0,9722} & \textbf{0,9722} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\linewidth]{figures/knn_k_comparison.png}
+\caption{Сравнение accuracy двух моделей}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.32\linewidth}
+\includegraphics[width=\linewidth]{figures/confusion_matrix_Модель_1_k3.png}
+\caption{$k=3$}
+\end{subfigure}
+\begin{subfigure}{0.32\linewidth}
+\includegraphics[width=\linewidth]{figures/confusion_matrix_Модель_1_k5.png}
+\caption{$k=5$}
+\end{subfigure}
+\begin{subfigure}{0.32\linewidth}
+\includegraphics[width=\linewidth]{figures/confusion_matrix_Модель_1_k10.png}
+\caption{$k=10$}
+\end{subfigure}
+\caption{Матрицы ошибок модели 1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.32\linewidth}
+\includegraphics[width=\linewidth]{figures/confusion_matrix_Модель_2_k3.png}
+\caption{$k=3$}
+\end{subfigure}
+\begin{subfigure}{0.32\linewidth}
+\includegraphics[width=\linewidth]{figures/confusion_matrix_Модель_2_k5.png}
+\caption{$k=5$}
+\end{subfigure}
+\begin{subfigure}{0.32\linewidth}
+\includegraphics[width=\linewidth]{figures/confusion_matrix_Модель_2_k10.png}
+\caption{$k=10$}
+\end{subfigure}
+\caption{Матрицы ошибок модели 2}
+\end{figure}
+
+Модель 1 при $k=3$ ошибается на двух объектах, при $k=5$ --- на одном, а при $k=10$ --- на трёх. Модель 2 при каждом рассмотренном $k$ допускает одну и ту же ошибку: один объект класса 2 относится к классу 1. Лучшее значение accuracy 0,9722 получено моделью 1 при $k=5$ и моделью 2 при всех трёх значениях $k$.
+
+\section{Заключение}
+
+В работе выполнены статистический анализ и предобработка Wine Dataset, построена трёхмерная визуализация и реализован метод $k$-ближайших соседей. Сравнены случайный и заранее фиксированный наборы из шести признаков при трёх значениях $k$. Обе модели достигли максимальной accuracy 0,9722; фиксированный набор показал одинаковый результат при $k=3$, $k=5$ и $k=10$.
+
+\end{document}

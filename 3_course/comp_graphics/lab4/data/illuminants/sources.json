@@ -1,0 +1,17 @@
+{
+  "D50": {
+    "url": "https://files.cie.co.at/Publications-datasets/CIE_std_illum_D50.csv",
+    "md5": "e72757c3078b58e78ba63051be4b27b0",
+    "doi": "10.25039/CIE.DS.etgmuqt5"
+  },
+  "D65": {
+    "url": "https://files.cie.co.at/Publications-datasets/CIE_std_illum_D65.csv",
+    "md5": "03d4eb9b837c60671627c946fb534deb",
+    "doi": "10.25039/CIE.DS.hjfjmt59"
+  },
+  "D75": {
+    "url": "https://files.cie.co.at/Publications-datasets/CIE_illum_D75.csv",
+    "md5": "fc2ae36ece39ad1729696ab2833bd013",
+    "doi": "10.25039/CIE.DS.9fvcmrk4"
+  }
+}

@@ -1,4 +1,4 @@
-# 🎯 Point-in-Area Checker Frontend
+# Point-in-Area Checker Frontend
 
 > **React + Redux Toolkit фронтенд**
 

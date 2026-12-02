@@ -1,4 +1,4 @@
-# 🎯 Point-in-Area Checker Backend
+# Point-in-Area Checker Backend
 
 > **REST API-бэкенд на Spring Boot с PostgreSQL**
 

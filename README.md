@@ -2,18 +2,7 @@
 
 Лабораторные работы и прочие задания по профильным (и почти профильным) предметам факультета Программной Инженерии и Компьютерной Техники (ПИиКТ) Университета ИТМО.
 
-## Важно
-
-<p align="center">
-    <strong>❗ ВНИМАНИЕ ❗</strong><br><br>
-    Использование материалов целиком или частично<br>
-    без ссылки на автора является нарушением академической этики.<br><br>
-    <strong>❗ Это плагиат, за который из ИТМО отчисляют. ❗</strong>
-</p>
-
-## Структура
-
-### 1-й курс
+## 1-й курс
 
 | Семестр | Предмет | Папка | Стек |
 |---------|---------|-------|------|
@@ -22,7 +11,7 @@
 | 1-2 | Программирование | [`prog/`](1_course/prog/) | ![Java](https://img.shields.io/badge/Java-ED8B00?style=flat&logo=openjdk&logoColor=white) |
 | 2 | Базы данных | [`databases/`](1_course/databases/) | ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat&logo=postgresql&logoColor=white) |
 
-### 2-й курс
+## 2-й курс
 
 | Семестр | Предмет | Папка | Стек |
 |---------|---------|-------|------|
@@ -34,13 +23,15 @@
 | 4 | Архитектура компьютера | [`csa/`](2_course/csa/) | ![Assembly](https://img.shields.io/badge/Assembly-6E4C13?style=flat&logo=assemblyscript&logoColor=white) ![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white) |
 | 4 | Основы программной инженерии | [`cse/`](2_course/cse/) | ![Java](https://img.shields.io/badge/Java-ED8B00?style=flat&logo=openjdk&logoColor=white) |
 
-## Напоминание
+## 3-й курс
 
-Некоторые решения могут отличаться от текущих требований преподавателей, так как задания и критерии оценивания со временем меняются. <br>
-Лабораторные работы могут содержать незначительные ошибки, поэтому задания лучше выполнять самостоятельно.
+| Семестр | Предмет | Папка | Стек |
+|---------|---------|-------|------|
+| 5 | Системы искусственного интеллекта | [`ai_systems/`](3_course/ai_systems/) | ![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white) ![Prolog](https://img.shields.io/badge/Prolog-E61B23?style=flat) |
+| 5 | Алгоритмы компьютерной графики | [`comp_graphics/`](3_course/comp_graphics/) | ![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white) |
+| 5 | Графы знаний | [`knowledge_graph/`](3_course/knowledge_graph/) | ![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white) ![SPARQL](https://img.shields.io/badge/SPARQL-005A9C?style=flat) |
+| 5 | Операционные системы | [`os_course/`](3_course/os_course/) | ![C](https://img.shields.io/badge/C-A8B9CC?style=flat&logo=c&logoColor=black) ![C++](https://img.shields.io/badge/C%2B%2B-00599C?style=flat&logo=cplusplus&logoColor=white) |
 
 ## Контакты
 
-- **Автор**: Владислав Ларионов
 - **Telegram**: [@larionov_vlad](https://t.me/larionov_vlad)
-- **GitHub**: [vladlenblch](https://github.com/vladlenblch)

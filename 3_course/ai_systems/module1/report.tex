@@ -1,0 +1,752 @@
+% !TeX program = xelatex
+% Сборка из корня module1: latexmk -xelatex report.tex
+% Структура: trebs.md; титульник: titul.md.
+% Сведения: файлы lab1 и lab2, результаты и иллюстрации Protégé.
+\documentclass[12pt,a4paper]{article}
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setdefaultlanguage{russian}
+\setotherlanguage{english}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{Liberation Serif}}
+\IfFontExistsTF{Arial}{\setsansfont{Arial}}{\setsansfont{Liberation Sans}}
+\IfFontExistsTF{PT Mono}{\setmonofont[Scale=0.9]{PT Mono}\newfontfamily\cyrillicfonttt[Scale=0.9]{PT Mono}}{\setmonofont[Scale=0.9]{DejaVu Sans Mono}\newfontfamily\cyrillicfonttt[Scale=0.9]{DejaVu Sans Mono}}
+\usepackage[left=25mm,right=20mm,top=20mm,bottom=20mm]{geometry}
+\usepackage{setspace}
+\setstretch{1.08}
+\usepackage{indentfirst}
+\setlength{\parindent}{1.25cm}
+\setlength{\parskip}{2pt}
+\usepackage{array,tabularx,booktabs}
+\usepackage{enumitem}
+\setlist{nosep,topsep=3pt,leftmargin=1.5em}
+\usepackage{fvextra}
+\usepackage{multicol}
+\usepackage{graphicx}
+\usepackage{titlesec}
+\titlespacing*{\section}{0pt}{12pt}{8pt}
+\titlespacing*{\subsection}{0pt}{10pt}{6pt}
+\usepackage{hyperref}
+\hypersetup{unicode=true,hidelinks,pdftitle={Модуль 1. База знаний и онтология Dota 2},pdfauthor={Ларионов Владислав Васильевич}}
+\setlength{\emergencystretch}{3em}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\DefineVerbatimEnvironment{Code}{Verbatim}{fontsize=\small,breaklines=true,breakanywhere=true,frame=single,framesep=2mm,baselinestretch=1}
+\DefineVerbatimEnvironment{Query}{Verbatim}{fontsize=\footnotesize,breaklines=true,breakanywhere=true,frame=single,framesep=1.5mm,baselinestretch=1}
+\newcommand{\querytitle}[1]{\par\medskip\noindent\textbf{#1}\par\nopagebreak}
+
+\begin{document}
+
+% 1. Титульный лист: сведения перенесены из titul.md.
+\begin{titlepage}
+\centering
+Федеральное государственное автономное образовательное учреждение высшего образования\par
+«Национальный исследовательский университет ИТМО»\par
+\vspace{1cm}
+Факультет Программной Инженерии и Компьютерной Техники\par
+\vfill
+{\Large\bfseries Лабораторная работа №1 и №2\par}
+\vspace{0.25cm}
+{\large (Модуль 1)\par}
+\vspace{0.6cm}
+По системам искусственного интеллекта\par
+\vspace{0.6cm}
+{\large\bfseries Создание базы знаний и онтологии для подбора видеоигр\par}
+\vspace{0.3cm}
+Предметная область: Dota 2\par
+\vfill
+\begin{flushright}
+\begin{minipage}{0.58\textwidth}
+Выполнил:\par
+Ларионов Владислав Васильевич\par
+Группа P3309\par
+\vspace{0.7cm}
+Проверил:\par
+Королева Юлия Александровна\par
+\end{minipage}
+\end{flushright}
+\vfill
+Санкт-Петербург, 2026
+\end{titlepage}
+\setcounter{page}{2}
+
+\setcounter{section}{1}
+
+\section{Аннотация}
+В работе рассматривается представление знаний о героях, предметах, ролях, атрибутах и линиях в Dota 2.
+В ЛР1 создана база знаний Prolog из 27 одноаргументных фактов, 15 двухаргументных фактов и 7 правил.
+Выполнены восемь запросов, демонстрирующих поиск фактов, применение переменных, логических операторов и правил вывода.
+Разработана онтология OWL из 12 именованных классов, 27 индивидов, 5 объектных свойств и 1 свойства данных; для неё выполнена проверка HermiT и подготовлены шесть запросов DL Query.
+В ЛР2 реализована консольная система поддержки принятия решений (DSS) на расширенной Prolog-базе с 25 героями.
+Система принимает роль, атрибут, линию и героя противника и выдаёт подходящие контрпики либо общий список рекомендаций.
+Проверены пять штатных и три негативных сценария, а также зафиксированы результаты логического вывода в онтологии.
+
+\section{Введение}
+Цель модуля --- освоение логического моделирования предметной области, построения онтологий и применения автоматического вывода, а также использования знаний в системах поддержки принятия решений. Работа предусматривает последовательный переход от базы знаний Prolog к онтологии OWL и затем к DSS.
+
+Предметной областью выбрана Dota 2. Модель описывает героев, их основные атрибуты и роли, игровые линии, приобретаемые предметы и отношения противодействия. На основе этих сведений можно находить героев с заданными характеристиками и выделять группы объектов, удовлетворяющих нескольким условиям одновременно.
+
+База знаний отделяет сведения о предметной области от механизма получения ответов. Факты задают исходную информацию, а правила определяют условия вывода. Например, сочетание атрибута «ловкость» и роли керри позволяет отнести героя к группе \code{agility_carry}. Явная запись условий делает результат проверяемым: его можно объяснить конкретными фактами базы.
+
+Онтология формализует понятия, отношения между ними и иерархию классов. Единый словарь способствует повторному использованию знаний. Средства автоматического рассуждения позволяют выводить принадлежность объектов к классам и проверять логическую согласованность модели. Эти возможности создают основу для прозрачных решений, условия получения которых доступны для анализа.
+
+\clearpage
+\section{База знаний в Prolog (ЛР1, часть 1)}
+\subsection{Предметная область и словарь сущностей}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}lYr@{}}
+\toprule
+Предикат & Значение & Фактов\\\midrule
+\code{hero(X)} & Герой Dota 2 & 10\\
+\code{item(X)} & Игровой предмет & 5\\
+\code{role(X)} & Игровая роль & 5\\
+\code{attribute(X)} & Основной атрибут & 4\\
+\code{lane(X)} & Игровая линия & 3\\\midrule
+Итого & & 27\\\bottomrule
+\end{tabularx}
+\end{center}
+
+Герои: Naga Siren, Phantom Lancer, Terrorblade, Phantom Assassin, Morphling, Drow Ranger, Luna, Broodmother, Faceless Void и Shadow Fiend. Предметы: Black King Bar, Power Treads, Travel Boots, Heart of Tarrasque и Assault Cuirass.
+
+Роли: \code{carry}, \code{mid}, \code{offlane}, \code{soft_support}, \code{hard_support}. Атрибуты: \code{strength}, \code{agility}, \code{intelligence}, \code{universal}. Линии: \code{off_lane}, \code{mid_lane}, \code{easy_lane}. Названия объектов записываются атомами Prolog, а переменные начинаются с заглавной буквы.
+
+\subsection{Отношения и выполнение количественных требований}
+Связи объектов представлены следующими двухаргументными предикатами.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}lYr@{}}
+\toprule
+Предикат & Назначение & Фактов\\\midrule
+\code{has_attribute/2} & Основной атрибут героя & 6\\
+\code{has_role/2} & Основная роль героя & 5\\
+\code{buys_item/2} & Обычно приобретаемый предмет & 2\\
+\code{plays_lane/2} & Обычная линия героя & 1\\
+\code{counters/2} & Противодействие другому герою & 1\\\midrule
+Итого & & 15\\\bottomrule
+\end{tabularx}
+\end{center}
+
+Например, в базе указано, что Phantom Assassin имеет атрибут «ловкость», играет на роли керри и покупает Black King Bar:
+\begin{Code}
+hero(phantom_assassin).
+has_attribute(phantom_assassin, agility).
+has_role(phantom_assassin, carry).
+buys_item(phantom_assassin, black_king_bar).
+\end{Code}
+
+
+\clearpage
+\subsection{Правила логического вывода}
+В базе реализованы семь правил, каждое из которых объединяет исходные факты в условие классификации героя.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule
+Правило & Условие\\\midrule
+\code{agility_hero(X)} & Герой имеет атрибут \code{agility}.\\
+\code{carry_hero(X)} & Герой имеет роль \code{carry}.\\
+\code{core_hero(X)} & Герой имеет роль \code{carry} или \code{mid}.\\
+\code{agility_carry(X)} & Герой одновременно имеет атрибут \code{agility} и роль \code{carry}.\\
+\code{mid_player(X)} & Герой имеет роль \code{mid} и играет на \code{mid_lane}.\\
+\code{bkb_carry(X)} & Герой имеет роль \code{carry} и покупает \code{black_king_bar}.\\
+\code{not_carry(X)} & Для героя не удаётся доказать наличие роли \code{carry}.\\\bottomrule
+\end{tabularx}
+\end{center}
+
+Конъюнкция (запятая) требует выполнения всех условий; дизъюнкция (\code{;}) --- хотя бы одного из альтернативных условий. Примеры реализации:
+\begin{Code}
+agility_carry(X) :-
+    hero(X),
+    has_attribute(X, agility),
+    has_role(X, carry).
+
+core_hero(X) :-
+    hero(X),
+    (has_role(X, carry); has_role(X, mid)).
+
+not_carry(X) :-
+    hero(X),
+    \+ has_role(X, carry).
+\end{Code}
+
+Оператор \code{\+} реализует отрицание как неуспех доказательства. Поэтому \code{not_carry/1} находит героев, для которых роль керри не указана в базе. Это не утверждение о невозможности игры на данной роли. Сначала \code{hero(X)} перебирает конкретных героев, затем проверяется отрицательное условие.
+
+
+
+\subsection{Структура и документирование}
+\code{knowledge_base.pl} содержит последовательные разделы одноаргументных фактов, отношений и правил. Комментарии объясняют назначение предикатов и аргументов. Примеры тестовых запросов вынесены в \code{queries.pl}, сохранённые ответы --- в \code{queries.md}. Запросы выполняются интерактивно после загрузки базы; \code{queries.pl} служит списком примеров для ввода.
+
+\clearpage
+\subsection{Запросы и фактические ответы интерпретатора}
+
+\begin{multicols}{2}
+\querytitle{1. Проверка факта}
+Является ли Phantom Assassin героем?
+\begin{Query}
+?- hero(phantom_assassin).
+true.
+\end{Query}
+
+\querytitle{2. Все герои}
+\begin{Query}
+?- hero(X).
+X = naga_siren ;
+X = phantom_lancer ;
+X = terrorblade ;
+X = phantom_assassin ;
+X = morphling ;
+X = drow_ranger ;
+X = luna ;
+X = broodmother ;
+X = faceless_void ;
+X = shadow_fiend.
+\end{Query}
+
+\querytitle{3. Герои ловкости}
+\begin{Query}
+?- has_attribute(X, agility).
+X = naga_siren ;
+X = phantom_lancer ;
+X = terrorblade ;
+X = phantom_assassin ;
+X = morphling ;
+X = drow_ranger.
+\end{Query}
+
+\querytitle{4. Конъюнкция: ловкость и керри}
+\begin{Query}
+?- has_attribute(X, agility),
+   has_role(X, carry).
+X = naga_siren ;
+X = phantom_lancer ;
+X = phantom_assassin ;
+false.
+\end{Query}
+
+\columnbreak
+\querytitle{5. Дизъюнкция: керри или мид}
+\begin{Query}
+?- has_role(X, carry);
+   has_role(X, mid).
+X = naga_siren ;
+X = phantom_lancer ;
+X = phantom_assassin ;
+X = shadow_fiend ;
+false.
+\end{Query}
+
+\querytitle{6. Отрицание: роль керри не указана}
+\begin{Query}
+?- hero(X),
+   \+ has_role(X, carry).
+X = terrorblade ;
+X = morphling ;
+X = drow_ranger ;
+X = luna ;
+X = broodmother ;
+X = faceless_void ;
+X = shadow_fiend.
+\end{Query}
+
+\querytitle{7. Вывод через правило}
+\begin{Query}
+?- agility_carry(X).
+X = naga_siren ;
+X = phantom_lancer ;
+X = phantom_assassin ;
+false.
+\end{Query}
+
+\querytitle{8. Керри, покупающий BKB}
+\begin{Query}
+?- bkb_carry(X).
+X = phantom_assassin ;
+false.
+\end{Query}
+\end{multicols}
+
+
+\clearpage
+\section{Онтология в Protégé (ЛР1, часть 2)}
+\subsection{Перевод фактов и отношений в OWL}
+Онтология описывает героев Dota 2, предметы, игровые роли, атрибуты и линии. Она включает 12 именованных классов, 27 индивидов, 5 объектных свойств и 1 свойство данных. Основные категории представлены классами \code{Hero}, \code{Item}, \code{Role}, \code{Attribute} и \code{Lane}, а конкретные объекты --- индивидами этих классов.
+
+Объектные свойства связывают героев с их атрибутами, ролями, приобретаемыми предметами и игровыми линиями, а также описывают противодействие между героями. Например, Phantom Assassin относится к классу \code{Hero} и связан свойством \code{hasAttribute} с индивидом \code{agility} класса \code{Attribute}.
+
+\subsection{Иерархия классов и свойства}
+Общий класс \code{DotaEntity} объединяет основные категории объектов. Специализированные классы героев определяют группы по условиям из правил Prolog. Явная иерархия имеет три уровня:
+\begin{Code}
+DotaEntity
+  Attribute
+  Hero
+    AgilityHero, CarryHero, CoreHero,
+    AgilityCarry, MidPlayer, BkbCarry
+  Item
+  Lane
+  Role
+\end{Code}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}lYY@{}}
+\toprule
+ObjectProperty & Домен & Диапазон\\\midrule
+\code{hasAttribute} & \code{Hero} & \code{Attribute}\\
+\code{hasRole} & \code{Hero} & \code{Role}\\
+\code{buysItem} & \code{Hero} & \code{Item}\\
+\code{playsLane} & \code{Hero} & \code{Lane}\\
+\code{counters} & \code{Hero} & \code{Hero}\\\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{center}
+\includegraphics[width=0.48\linewidth]{ontograph.png}
+
+\small Визуализация структуры онтологии в OntoGraf.
+\end{center}
+
+\subsection{Непересекаемость, кардинальности и свойства данных}
+Основные классы \code{Attribute}, \code{Hero}, \code{Item}, \code{Lane} и \code{Role} объявлены попарно непересекающимися. Для класса \code{Hero} установлены ограничения \code{hasAttribute exactly 1 Attribute} и \code{hasRole min 1 Role}: каждый герой имеет ровно один основной атрибут и не менее одной роли.
+
+Свойство данных \code{difficulty} описывает сложность героя. Его доменом является класс \code{Hero}, а диапазоном --- тип \code{xsd:integer}.
+
+\noindent
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\includegraphics[width=\linewidth]{cardinality.png}
+
+\small Ограничения кардинальности класса Hero.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\includegraphics[width=\linewidth]{data_property.png}
+
+\small Свойство difficulty, его домен и диапазон.
+\end{minipage}
+
+\subsection{Определяемые классы и логический вывод}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule
+Класс & Эквивалентное определение\\\midrule
+\code{AgilityHero} & \code{Hero and hasAttribute value agility}\\
+\code{CarryHero} & \code{Hero and hasRole value carry}\\
+\code{CoreHero} & \code{Hero and (hasRole value carry or hasRole value mid)}\\
+\code{AgilityCarry} & \code{Hero and hasAttribute value agility and hasRole value carry}\\
+\code{MidPlayer} & \code{Hero and hasRole value mid and playsLane value mid_lane}\\
+\code{BkbCarry} & \code{Hero and hasRole value carry and buysItem value black_king_bar}\\\bottomrule
+\end{tabularx}
+\end{center}
+
+Определения позволяют автоматически классифицировать индивидов. Для Phantom Assassin указаны роль керри, атрибут «ловкость» и покупка BKB; поэтому ожидается вывод о принадлежности к классам \code{CarryHero}, \code{AgilityHero}, \code{AgilityCarry}, \code{CoreHero} и \code{BkbCarry}.
+
+Ожидаются и новые связи в иерархии. Класс \code{AgilityCarry} является подклассом \code{AgilityHero} и \code{CarryHero}. Класс \code{BkbCarry} входит в \code{CarryHero}. Классы \code{CarryHero} и \code{MidPlayer} входят в \code{CoreHero}.
+
+
+\subsection{Проверки reasoner’ом и визуализация}
+Для проверки онтологии использован reasoner HermiT 1.4.3.456. Онтология признана согласованной, невыполнимые классы не обнаружены. После классификации reasoner изменил иерархию определяемых классов и вывел дополнительные типы индивидов.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}YX@{}}
+\toprule
+Проверка & Фактический результат\\\midrule
+Использованный reasoner и версия & HermiT 1.4.3.456\\
+Согласованность онтологии & Онтология согласована\\
+Невыполнимые классы & Не обнаружены\\
+Вывод подклассов & Выведены связи для \code{AgilityCarry}, \code{BkbCarry}, \code{CarryHero} и \code{MidPlayer}\\
+Вывод типов индивидов & Для Phantom Assassin выведены \code{AgilityCarry} и \code{BkbCarry}\\\bottomrule
+\end{tabularx}
+\end{center}
+
+\noindent
+\begin{minipage}[t]{0.19\linewidth}
+\centering
+\includegraphics[width=\linewidth]{tree_asserted.png}
+
+\small До HermiT.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.19\linewidth}
+\centering
+\includegraphics[width=\linewidth]{tree_inferred.png}
+
+\small После HermiT.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.57\linewidth}
+\centering
+\includegraphics[width=\linewidth]{phantom_assassin_after_reasoner.png}
+
+\small Выведенные типы Phantom Assassin.
+\end{minipage}
+
+\clearpage
+\subsection{Компетентностные запросы}
+
+\begin{multicols}{2}
+\querytitle{1. Все герои}
+\begin{Query}
+Hero
+
+Ожидаемый ответ:
+naga_siren, phantom_lancer
+terrorblade, phantom_assassin
+morphling, drow_ranger
+luna, broodmother
+faceless_void, shadow_fiend
+\end{Query}
+
+\querytitle{2. Герои ловкости}
+\begin{Query}
+Hero and
+hasAttribute value agility
+
+Ожидаемый ответ:
+naga_siren, phantom_lancer
+terrorblade, phantom_assassin
+morphling, drow_ranger
+\end{Query}
+
+\querytitle{3. Ловкость и роль керри}
+\begin{Query}
+Hero and
+hasAttribute value agility and
+hasRole value carry
+
+Ожидаемый ответ:
+naga_siren, phantom_lancer
+phantom_assassin
+\end{Query}
+
+\columnbreak
+\querytitle{4. Роль керри или мид}
+\begin{Query}
+Hero and
+(hasRole value carry or
+ hasRole value mid)
+
+Ожидаемый ответ:
+naga_siren, phantom_lancer
+phantom_assassin, shadow_fiend
+\end{Query}
+
+\querytitle{5. Класс AgilityCarry}
+\begin{Query}
+AgilityCarry
+
+Ожидаемый ответ:
+naga_siren, phantom_lancer
+phantom_assassin
+\end{Query}
+
+\querytitle{6. Керри, покупающие BKB}
+\begin{Query}
+BkbCarry
+
+Ожидаемый ответ:
+phantom_assassin
+\end{Query}
+
+\end{multicols}
+\begin{center}
+\includegraphics[width=0.92\linewidth]{dl_query.png}
+
+\small Выполнение DL Query для поиска героев ловкости с ролью керри.
+\end{center}
+
+\subsection{Трассируемость Prolog и OWL}
+\begin{center}\footnotesize
+\begin{tabularx}{\linewidth}{@{}lYY@{}}
+\toprule
+Prolog & OWL-элемент & Комментарий\\\midrule
+\code{hero(X)} & \code{X rdf:type Hero} & Аналогично для Item, Role, Attribute, Lane.\\
+\code{has_attribute/2} & \code{hasAttribute} & Hero → Attribute.\\
+\code{has_role/2} & \code{hasRole} & Hero → Role.\\
+\code{buys_item/2} & \code{buysItem} & Hero → Item.\\
+\code{plays_lane/2} & \code{playsLane} & Hero → Lane.\\
+\code{counters/2} & \code{counters} & Hero → Hero.\\
+\code{agility_hero/1} & \code{AgilityHero} & Условие по атрибуту.\\
+\code{carry_hero/1} & \code{CarryHero} & Условие по роли.\\
+\code{core_hero/1} & \code{CoreHero} & Дизъюнкция ролей.\\
+\code{agility_carry/1} & \code{AgilityCarry} & Атрибут и роль.\\
+\code{mid_player/1} & \code{MidPlayer} & Роль и линия.\\
+\code{bkb_carry/1} & \code{BkbCarry} & Роль и предмет.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+
+\clearpage
+\section{DSS на базе знаний (ЛР2): архитектура и реализация}
+\subsection{Формат входа модели}
+Система подбирает героев Dota 2 по четырём признакам. На вход подаётся строка фиксированного вида:
+\begin{Code}
+role, attribute, lane, enemy
+\end{Code}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}lYY@{}}
+\toprule
+Поле & Значение & Пример\\\midrule
+\code{role} & Желаемая роль & \code{carry}\\
+\code{attribute} & Основной атрибут & \code{agility}\\
+\code{lane} & Игровая линия & \code{easy_lane}\\
+\code{enemy} & Герой противника & \code{phantom_assassin}\\\bottomrule
+\end{tabularx}
+\end{center}
+Например:
+\begin{Code}
+carry, agility, easy_lane, phantom_assassin
+\end{Code}
+Подбор выполняется по расширенной Prolog-базе ЛР2, содержащей 25 героев. Регистр букв не учитывается, пробелы и дефисы внутри значения заменяются символом подчёркивания. Словарь синонимов преобразует распространённые сокращения в обозначения базы.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}lYY@{}}
+\toprule
+Поле & Примеры входных значений & Значение в базе\\\midrule
+\code{role} & \code{pos1}, \code{керри} & \code{carry}\\
+\code{attribute} & \code{agi}, \code{ловкость} & \code{agility}\\
+\code{lane} & \code{safe lane}, \code{safelane} & \code{easy_lane}\\
+\code{enemy} & \code{pa} & \code{phantom_assassin}\\\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Конвейер обработки и формирование ответа}
+\begin{Code}
+Прочитать строку и разделить её на четыре поля по запятым.
+Запросить одно или два отсутствующих поля.
+Нормализовать регистр, пробелы и дефисы; применить словарь синонимов.
+Проверить значения по фактам role/1, attribute/1, lane/1 и hero/1.
+Получить роль, атрибут, линию и героя противника.
+Найти героев, которые подходят по трём признакам и имеют преимущество против противника.
+Сформировать общий список героев по роли, атрибуту и линии.
+Если контрпики найдены — вывести их список.
+Иначе вывести всех кандидатов, соответствующих предпочтениям.
+Если кандидатов нет — сообщить об отсутствии подходящих героев.
+\end{Code}
+
+Поисковый запрос объединяет три обязательных условия: выбранные роль, атрибут и линию. Дополнительное условие проверяет наличие в базе благоприятного противостояния указанному противнику. Сначала система формирует список подходящих контрпиков, затем общий список героев по предпочтениям. Общий список используется, только если контрпики не найдены.
+
+
+\subsection{Диалог и нештатные случаи}
+Если во входной строке отсутствуют одно или два значения, программа последовательно запрашивает соответствующие поля. Если заполнено менее двух полей, выводится сообщение об ошибке формата. Каждое нормализованное значение проверяется по базе; для неизвестного значения указывается ошибочное поле \code{role}, \code{attribute}, \code{lane} или \code{enemy}. Корректное сочетание без совпадений приводит к сообщению «Подходящих героев не найдено.». Если отсутствует только контрпик, система выводит общий список по предпочтениям.
+
+\subsection{Сценарии: вход, запросы и выход модели}
+\begingroup
+\small
+
+\subsubsection*{Сценарий S1: несколько контрпиков}
+\noindent\textbf{Вход модели:}
+\begin{Query}
+offlane, strength, off_lane, phantom_lancer
+\end{Query}
+\noindent\textbf{Запросы модели:}
+\begin{Query}
+?- recommend_counter_hero(Hero, strength,
+       offlane, off_lane, phantom_lancer).
+?- recommend_hero(Hero, strength,
+                  offlane, off_lane).
+\end{Query}
+\noindent\textbf{Выход модели:}
+\begin{Query}
+Поиск подходящих героев
+
+Герои с хорошим матчапом против phantom_lancer
+- axe
+- centaur_warrunner
+- tidehunter
+\end{Query}
+\noindent\textbf{Объяснение:} Axe, Centaur Warrunner и Tidehunter соответствуют атрибуту, роли и линии, а также имеют факт \code{counters/2} для Phantom Lancer. Поэтому система выводит их как приоритетные контрпики.
+
+\subsubsection*{Сценарий S2: контрпик среди керри}
+\noindent\textbf{Вход модели:}
+\begin{Query}
+carry, agility, easy_lane, naga_siren
+\end{Query}
+\noindent\textbf{Запросы модели:}
+\begin{Query}
+?- recommend_counter_hero(Hero, agility,
+       carry, easy_lane, naga_siren).
+?- recommend_hero(Hero, agility,
+                  carry, easy_lane).
+\end{Query}
+\noindent\textbf{Выход модели:}
+\begin{Query}
+Поиск подходящих героев
+
+Герои с хорошим матчапом против naga_siren
+- luna
+\end{Query}
+\noindent\textbf{Объяснение:} Luna соответствует трём обязательным признакам и имеет преимущество против Naga Siren, поэтому выбирается из общего списка керри.
+
+\subsubsection*{Сценарий S3: подбор героя поддержки}
+\noindent\textbf{Вход модели:}
+\begin{Query}
+hard_support, intelligence, easy_lane, morphling
+\end{Query}
+\noindent\textbf{Запросы модели:}
+\begin{Query}
+?- recommend_counter_hero(Hero, intelligence,
+       hard_support, easy_lane, morphling).
+?- recommend_hero(Hero, intelligence,
+                  hard_support, easy_lane).
+\end{Query}
+\noindent\textbf{Выход модели:}
+\begin{Query}
+Поиск подходящих героев
+
+Герои с хорошим матчапом против morphling
+- lion
+\end{Query}
+\noindent\textbf{Объяснение:} Lion имеет атрибут intelligence, роль hard support, играет на easy lane и указан как контрпик Morphling.
+
+\subsubsection*{Сценарий S4: подбор героя средней линии}
+\noindent\textbf{Вход модели:}
+\begin{Query}
+mid, intelligence, mid_lane, broodmother
+\end{Query}
+\noindent\textbf{Запросы модели:}
+\begin{Query}
+?- recommend_counter_hero(Hero, intelligence,
+       mid, mid_lane, broodmother).
+?- recommend_hero(Hero, intelligence,
+                  mid, mid_lane).
+\end{Query}
+\noindent\textbf{Выход модели:}
+\begin{Query}
+Поиск подходящих героев
+
+Герои с хорошим матчапом против broodmother
+- lina
+\end{Query}
+\noindent\textbf{Объяснение:} Lina соответствует выбранным атрибуту, роли и линии; отношение \code{counters(lina, broodmother)} выделяет её среди остальных кандидатов.
+
+\subsubsection*{Сценарий S5: синонимы и общий список рекомендаций}
+\noindent\textbf{Вход модели:}
+\begin{Query}
+POS1, AGI, safe lane, PA
+\end{Query}
+\noindent\textbf{Запросы модели:}
+\begin{Query}
+Нормализованные значения:
+carry, agility, easy_lane, phantom_assassin
+
+?- recommend_counter_hero(Hero, agility,
+       carry, easy_lane, phantom_assassin).
+?- recommend_hero(Hero, agility,
+                  carry, easy_lane).
+\end{Query}
+\noindent\textbf{Выход модели:}
+\begin{Query}
+Поиск подходящих героев
+
+Точного контрпика не найдено.
+Подходящие герои по вашим предпочтениям:
+- naga_siren
+- phantom_lancer
+- terrorblade
+- phantom_assassin
+- morphling
+- drow_ranger
+- luna
+- faceless_void
+\end{Query}
+\noindent\textbf{Объяснение:} Синонимы преобразуются в значения базы. Подходящего контрпика Phantom Assassin среди agility-керри на easy lane нет, поэтому система возвращает общий список из восьми героев.
+\endgroup
+
+\clearpage
+\section{Тестирование и отладка}
+\subsection{Тест-кейсы запросов Prolog}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}lYl@{}}
+\toprule
+Тест & Ожидаемый результат & Итог\\\midrule
+P1 & \code{true} для \code{hero(phantom_assassin)}. & Совпал\\
+P2 & Все 10 героев из \code{hero/1}. & Совпал\\
+P3 & \code{naga_siren}, \code{phantom_lancer}, \code{terrorblade}, \code{phantom_assassin}, \code{morphling}, \code{drow_ranger}. & Совпал\\
+P4 & \code{naga_siren}, \code{phantom_lancer}, \code{phantom_assassin}. & Совпал\\
+P5 & \code{naga_siren}, \code{phantom_lancer}, \code{phantom_assassin}, \code{shadow_fiend}. & Совпал\\
+P6 & \code{terrorblade}, \code{morphling}, \code{drow_ranger}, \code{luna}, \code{broodmother}, \code{faceless_void}, \code{shadow_fiend}. & Совпал\\
+P7 & \code{naga_siren}, \code{phantom_lancer}, \code{phantom_assassin}. & Совпал\\
+P8 & \code{phantom_assassin}. & Совпал\\\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Тест-кейсы DL Query}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule
+Тест & Ожидаемые индивиды\\\midrule
+D1: \code{Hero} & Все 10 героев онтологии.\\
+D2: атрибут & \code{naga_siren}, \code{phantom_lancer}, \code{terrorblade}, \code{phantom_assassin}, \code{morphling}, \code{drow_ranger}.\\
+D3: атрибут и роль & \code{naga_siren}, \code{phantom_lancer}, \code{phantom_assassin}.\\
+D4: керри или мид & \code{naga_siren}, \code{phantom_lancer}, \code{phantom_assassin}, \code{shadow_fiend}.\\
+D5: \code{AgilityCarry} & \code{naga_siren}, \code{phantom_lancer}, \code{phantom_assassin}.\\
+D6: \code{BkbCarry} & \code{phantom_assassin}.\\\bottomrule
+\end{tabularx}
+\end{center}
+
+
+\clearpage
+\subsection{Тесты DSS: штатные и негативные сценарии}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}lYl@{}}
+\toprule
+Тест & Ожидаемая рекомендация & Итог\\\midrule
+S1 & \code{axe}, \code{centaur_warrunner}, \code{tidehunter}. & Совпала\\
+S2 & \code{luna}. & Совпала\\
+S3 & \code{lion}. & Совпала\\
+S4 & \code{lina}. & Совпала\\
+S5 & Синонимы преобразованы; восемь героев из листинга сценария S5. & Совпала\\\bottomrule
+\end{tabularx}
+\end{center}
+
+
+\subsubsection*{N1. Неизвестное значение роли}
+\noindent\textbf{Вход:} \code{tank, agility, easy_lane, phantom_assassin}.
+
+\noindent\textbf{Ожидаемая обработка:} сообщить о неизвестной роли или запросить допустимое значение.
+
+\noindent\textbf{Фактический результат:} программа выводит \code{Error: unknown value for field "role": tank.} Поиск рекомендаций не запускается.
+
+\subsubsection*{N2. Конфликт признаков в рамках базы}
+\noindent\textbf{Вход:} \code{carry, intelligence, mid_lane, phantom_assassin}.
+
+\noindent\textbf{Ожидаемый результат:} отсутствие рекомендаций, поскольку героя с указанным сочетанием атрибута, роли и линии в базе нет.
+
+\noindent\textbf{Фактический результат:} «Подходящих героев не найдено.». Ожидание совпало. Конкретная причина несовместимости признаков не выводится.
+
+\subsubsection*{N3. Недостаточное число полей}
+\noindent\textbf{Вход:} \code{carry, agility, easy_lane}.
+
+\noindent\textbf{Ожидаемая обработка:} запросить недостающее поле противника либо сообщить об ошибке формата.
+
+\noindent\textbf{Фактический результат:} программа выводит запрос \code{Enter value for field "enemy":} После ввода \code{pa} значение преобразуется в \code{phantom_assassin}, и система выводит восемь героев из сценария S5.
+
+\clearpage
+\section{Оценка и интерпретация}
+\subsection{Сравнение Prolog и OWL/Protégé}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}p{29mm}YY@{}}
+\toprule
+Критерий & Prolog & OWL/Protégé\\\midrule
+Правила & Удобно объединять условия и вызывать одни правила из других. & Условия классификации выражаются эквивалентными классами и ограничениями свойств.\\
+Отрицание & \code{\+} проверяет невозможность доказать цель по имеющимся данным. & Отсутствие утверждения не означает его ложность.\\
+Расширение & Новые факты и правила дополняют подбор; формат ввода и вывод задаются программно. & Иерархию, свойства и ограничения удобно редактировать и просматривать в Protégé.\\
+Объяснение & Рекомендацию можно связать с выполненными условиями и фактами. & Тип индивида определяется аксиомами; проверка reasoner’ом выявляет логические следствия и противоречия.\\\bottomrule
+\end{tabularx}
+\end{center}
+
+
+
+\subsection{Направления развития}
+Развитие модели может включать новые классы игровых характеристик, расширение словаря синонимов и правила подбора предметов. Дополнительные вопросы позволят уточнять предпочтения при нескольких подходящих вариантах. Подключение общего хранилища позволит согласованно обновлять сведения, используемые Prolog и OWL.
+
+\section{Заключение}
+Созданы база знаний Prolog и онтология предметной области Dota 2. Восемь запросов ЛР1 демонстрируют поиск фактов, работу с переменными, логическими операторами и правилами. На расширенной базе реализована DSS, подбирающая героев по роли, атрибуту и линии с приоритетом подходящих контрпиков. Пять штатных сценариев подтвердили работу подбора и переход к общему списку при отсутствии контрпика.
+
+Ограничения реализации связаны с полнотой сведений и небольшим набором синонимов; при отсутствии более двух полей программа выводит сообщение об ошибке и завершает обработку. Проверка HermiT подтвердила согласованность онтологии и вывела дополнительные отношения подклассов и типы индивидов.
+
+Подход обеспечивает проверяемость решений: условия выбора записаны явно, а результат можно сопоставить с исходными фактами. Отделение знаний от интерфейса позволяет повторно использовать модель и расширять правила подбора по мере дополнения предметной области.
+
+\end{document}

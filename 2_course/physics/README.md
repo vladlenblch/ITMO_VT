@@ -1,4 +1,4 @@
-# 📚 Физика
+# Физика
 
 > **Проектные работы по физике**
 
@@ -8,7 +8,7 @@
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=flat&logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=flat&logo=css3&logoColor=white)
 
-## 📋 О проекте
+## О проекте
 
 Данная папка содержит проектные работы по курсу "Физика", связанные с моделированием физических процессов и инженерных сценариев.
 
@@ -19,7 +19,7 @@
 | 3 | [`1sem/`](1sem/) | [Моделирование траектории ракеты](1sem/physics_project/) | [Отчет](1sem/report.pdf), [презентация](1sem/presentation.pdf) |
 | 4 | [`2sem/`](2sem/) | [Моделирование радиосигнала в городской среде](2sem/physics_sem-02_project/) | [Отчет](2sem/report.pdf), [презентация](2sem/presentation.pdf) |
 
-## 👤 Автор
+## Автор
 
 - **Ларионов Владислав Васильевич**  
 - **Группа**: P3209

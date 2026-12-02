@@ -1,4 +1,4 @@
-# 🎯 Лабораторная работа №4
+# Лабораторная работа №4
 
 > **React + Spring Boot веб-приложение для проверки попадания точки в область с авторизацией и историей в PostgreSQL**
 
@@ -8,11 +8,11 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat&logo=postgresql&logoColor=white)
 ![React](https://img.shields.io/badge/React-61DAFB?style=flat&logo=react&logoColor=black)
 
-## 📋 Описание проекта
+## Описание проекта
 
 REST API на Spring Boot обрабатывает регистрацию/логин и проверку попадания точек в составную область, хранит пользователей и результаты в PostgreSQL. React-клиент с Redux Toolkit и React Router позволяет отправлять точки кликом по графику или через форму.
 
-## 👤 Автор
+## Автор
 
 - Ларионов Владислав Васильевич
 - Группа: P3209

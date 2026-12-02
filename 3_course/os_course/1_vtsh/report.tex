@@ -1,0 +1,141 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\setmainfont{DejaVu Serif}
+\setsansfont{DejaVu Sans}
+\setmonofont{DejaVu Sans Mono}
+\usepackage[russian]{babel}
+\usepackage{geometry,graphicx,booktabs,array,amsmath,float,hyperref}
+\geometry{left=25mm,right=20mm,top=20mm,bottom=20mm}
+\usepackage{tabularx}
+\usepackage{listings}
+\setlength{\parindent}{1.25cm}
+\setlength{\parskip}{0.25em}
+\emergencystretch=2em
+\hypersetup{hidelinks}
+\lstset{basicstyle=\ttfamily\small,columns=fullflexible,keepspaces=true,breaklines=true}
+
+\begin{document}
+\begin{titlepage}
+\centering
+Федеральное государственное автономное образовательное учреждение высшего образования\par
+«Национальный исследовательский университет ИТМО»\par
+\vspace{1cm}
+Факультет программной инженерии и компьютерной техники\par
+\vfill
+{\Large\bfseries Лабораторная работа\par}
+\vspace{0.5cm}
+по дисциплине «Операционные системы»\par
+\vspace{0.7cm}
+{\large\bfseries VTSH\par}
+\vspace{0.5cm}
+Вариант: clone, namespaces, cgroup v2\par
+\vfill
+\begin{flushright}
+\begin{minipage}{0.58\textwidth}
+Выполнил:\par
+Ларионов Владислав Васильевич\par
+Группа P3309\par
+\vspace{0.7cm}
+Практик:\par
+Смирнов Виктор Игоревич\par
+\end{minipage}
+\end{flushright}
+\vfill
+Санкт-Петербург, 2026
+\end{titlepage}
+
+\section{Задача и реализация}
+Разработана оболочка на C++17, которая запускает каждую внешнюю команду
+в отдельном sandbox. Настройки передаются через \texttt{argv}:
+\texttt{--root}, \texttt{--cgroup-parent}, \texttt{--memory-max},
+\texttt{--pids-max} в указанном порядке. Проверяются каталоги и положительные
+целочисленные лимиты. Команды \texttt{cd} и \texttt{exit} выполняются родителем:
+они изменяют состояние самой оболочки. Приглашение выводится только в терминале;
+EOF завершает чтение.
+
+Для внешней команды родитель создаёт cgroup и устанавливает лимиты, затем
+через \texttt{clone} создаёт ребёнка. Ребёнок ждёт байт через \texttt{recv};
+родитель настраивает \texttt{uid\_map}, \texttt{gid\_map}, запрещает
+\texttt{setgroups}, помещает PID в \texttt{cgroup.procs} и разрешает продолжить.
+Ребёнок подготавливает корень, восстанавливает рабочую директорию, закрывает
+дескрипторы начиная с 3 и выполняет \texttt{execve} с аргументами и окружением
+VTSH. Родитель получает результат через \texttt{waitpid}, завершает оставшихся
+потомков через \texttt{cgroup.kill} и удаляет cgroup команды.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{p{0.26\linewidth}>{\raggedright\arraybackslash}X}
+\toprule
+Механизм & Что отделяет или ограничивает\\
+\midrule
+\texttt{CLONE\_NEWUSER} & UID/GID: пользователь 0 внутри соответствует обычному
+пользователю снаружи.\\
+\texttt{CLONE\_NEWNS} & Отдельное дерево монтирований. Монтирования делаются
+\texttt{private}; bind mount подготавливает выбранный корень, затем
+\texttt{pivot\_root} меняет корень, а \texttt{umount2} отключает прежний.\\
+\texttt{CLONE\_NEWNET} & Отдельные сетевые интерфейсы и маршруты; доступа к
+интерфейсам хоста изначально нет.\\
+\texttt{memory.max} & Суммарная учитываемая память команды и её потомков.\\
+\texttt{pids.max} & Число задач, включая потоки, самой команды и её потомков.\\
+\bottomrule
+\end{tabularx}
+\caption{Механизмы изоляции и ограничения ресурсов}
+\end{table}
+
+Сам VTSH сохраняет обычный корень хоста и доступ к \texttt{/proc} и cgroupfs.
+Потомки внешней программы наследуют её sandbox. Каталог \texttt{rootfs} общий:
+изменения его файлов сохраняются между командами; файлы не копируются при запуске.
+Если настройка sandbox не удалась, программа вне изоляции не запускается.
+Обычный код завершения передаётся оболочке; завершение сигналом даёт
+\(128+n\), где \(n\) --- номер сигнала. Ошибки запуска: 127 --- файл не найден,
+126 --- другая ошибка \texttt{execve}; 125 --- ошибка подготовки, ожидания или очистки.
+
+\section{Сборка и запуск}
+Команды выполняются из корня репозитория:
+\begin{lstlisting}
+cmake -S lab/vtsh -B lab/vtsh/build
+cmake --build lab/vtsh/build
+./lab/vtsh/scripts/setup.sh
+./lab/vtsh/scripts/run.sh --root ./lab/vtsh/rootfs \
+  --memory-max 104857600 --pids-max 8
+\end{lstlisting}
+Скрипт \texttt{setup.sh} устанавливает службу
+\path{vtsh-sandbox.service}. Она восстанавливает область cgroup при входе
+пользователя. Также скрипт создаёт демонстрационный корень с BusyBox
+и файлом \path{rootfs/work/message.txt}.
+Скрипт запуска передаёт VTSH путь подготовленной cgroup внутри
+\texttt{/sys/fs/cgroup}; это отдельный каталог, не часть \texttt{rootfs}.
+Нужны Linux с cgroup v2 и разрешёнными user namespaces; для скриптов ---
+systemd 254+ и статический BusyBox. На данной Ubuntu используется установленный
+профиль AppArmor \texttt{rootlesskit}, разрешающий необходимые операции.
+
+Пример в VTSH: \texttt{cd /work}, затем
+\texttt{/bin/busybox cat message.txt}; вывод --- \texttt{Hello from sandbox!}.
+Синтаксис ограничен простой командой с разделением аргументов пробельными
+символами. Кавычки, экранирование, перенаправления, конвейеры, фоновые команды и
+логические операторы отклоняются; подстановки не выполняются.
+Внешняя программа задаётся абсолютным путём внутри корня; динамической программе
+также нужны её загрузчик и библиотеки внутри \texttt{rootfs}. Команды выполняются
+последовательно, фоновых задач нет.
+
+\section{Проверка и результат}
+Набор Python \texttt{unittest} содержит 23 теста: аргументы запуска, приглашение,
+EOF, \texttt{cd}/\texttt{exit}, ошибки синтаксиса, аргументы и окружение внешней
+программы, длинная строка, статусы, ограничения и очистка. Сквозные проверки
+используют статические вспомогательные программы: проверяют недоступность файла
+хоста и его loopback-соединения, закрытие унаследованного дескриптора, отказ
+\texttt{fork} при \texttt{pids.max=1} и выполнение из выбранной директории.
+Полный запуск:
+\begin{lstlisting}
+systemd-run --user --scope --property=Delegate=yes --same-dir \
+  aa-exec -p rootlesskit -- python3 lab/vtsh/test/run_delegated.py test
+\end{lstlisting}
+Без переменной \texttt{VTSH\_CGROUP\_PARENT} пять сквозных тестов пропускаются.
+При проверке 21.10.2026 все 23 теста прошли без пропусков.
+
+\section{Вывод}
+Реализован запуск внешних программ с отдельными namespaces,
+настраиваемым корнем и cgroup-лимитами. Подтверждены изоляция файлового окружения
+и сети, передача аргументов и окружения, лимит числа задач и очистка.
+
+\end{document}

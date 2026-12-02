@@ -1,0 +1,313 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[T2A]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[russian]{babel}
+
+\usepackage{geometry}
+\geometry{left=25mm,right=15mm,top=20mm,bottom=20mm}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{indentfirst}
+\usepackage{caption}
+
+\pagestyle{plain}
+\setlength{\parindent}{1.25cm}
+
+\begin{document}
+
+\begin{titlepage}
+\begin{center}
+    \LARGE Национальный исследовательский университет ИТМО\\[8mm]
+
+    Факультет программной инженерии и компьютерной техники\\[37mm]
+
+    \huge \textbf{Алгоритмы компьютерной графики}\\[2mm]
+    \textbf{Лабораторная работа №~2}\\[2mm]
+    \large Расчёт яркости на сфере от точечных источников света
+\end{center}
+
+\vfill
+
+\begin{flushright}
+    \large Выполнили:
+
+    Ларионов Владислав Васильевич\\[3mm]
+    Кузьмин Дмитрий Анатольевич\\[3mm]
+
+    Группа:
+
+    P3309\\[3mm]
+
+    Преподаватель:
+
+    Жданов Дмитрий Дмитриевич,\\
+    Потемин Игорь Станиславович
+    
+\end{flushright}
+
+\vfill
+
+\begin{center}
+    Санкт-Петербург 2026
+\end{center}
+\end{titlepage}
+
+\section{Цель и задание}
+
+Цель работы~--- освоить расчёт и визуализацию распределения яркости на сфере, освещённой одним или несколькими точечными источниками с ламбертовской диаграммой излучения.
+
+Исходные данные: прямоугольный экран, положение наблюдателя, центр и радиус сферы, координаты и сила излучения источников, коэффициенты модели Блинна--Фонга.
+
+Требуется рассчитать яркость в пределах экрана, показать нормированное изображение на мониторе, сохранить его в PNG и записать абсолютные значения яркости, в том числе в трёх точках сферы, а также минимум и максимум.
+
+\section{Алгоритм}
+
+Экран размером \(W\times H\) мм разбивается на \(W_{\mathrm{res}}\times H_{\mathrm{res}}\) пикселей. Шаг пикселя
+\[
+\Delta x=\frac{W}{W_{\mathrm{res}}},\qquad
+\Delta y=\frac{H}{H_{\mathrm{res}}}
+\]
+должен быть одинаковым: пиксели квадратные. Центр пикселя строки \(i\) и столбца \(j\) (нумерация с нуля, строка сверху):
+\[
+x=-\frac{W}{2}+\left(j+\frac12\right)\Delta x,\qquad
+y=\frac{H}{2}-\left(i+\frac12\right)\Delta y.
+\]
+Плоскость экрана ставится между наблюдателем и центром сферы:
+\[
+z_{\mathrm{s}}=\frac{z_O+z_C}{2}.
+\]
+Наблюдатель находится в точке \(O=(0,0,z_O)\). Через центр пикселя выпускается луч с единичным направлением
+\[
+\mathbf{D}=\mathrm{normalize}\,(x,\,y,\,z_{\mathrm{s}}-z_O).
+\]
+Пересечение луча \(O+t\mathbf{D}\) со сферой центра \(C\) и радиуса \(R\) сводится к квадратному уравнению. При \(|\mathbf{D}|=1\)
+\[
+b=2(O-C)\cdot\mathbf{D},\qquad
+c=|O-C|^2-R^2,\qquad
+\Delta=b^2-4c.
+\]
+Ближайшая точка входа
+\[
+t=\frac{-b-\sqrt{\Delta}}{2}.
+\]
+Если \(\Delta<0\) или \(t\le 0\), луч сферу не видит, и яркость пикселя равна нулю. Иначе точка поверхности, внешняя нормаль и направление на наблюдателя:
+\[
+P=O+t\mathbf{D},\qquad
+\mathbf{N}=\mathrm{normalize}\,(P-C),\qquad
+\mathbf{V}=\mathrm{normalize}\,(O-P).
+\]
+
+Ось ламбертовской диаграммы источника задаётся наклоном \(\theta\) от вертикали и азимутом \(\varphi\) вокруг оси \(Z\). При \(\theta=0\) источник смотрит вертикально вниз:
+\[
+\mathbf{A}=(\sin\theta\cos\varphi,\;\sin\theta\sin\varphi,\;-\cos\theta).
+\]
+В точке \(P\) направление на источник и расстояние в метрах:
+\[
+\mathbf{L}_{\mathrm{dir}}=\mathrm{normalize}\,(L-P),\qquad
+r=\frac{|L-P|}{1000}.
+\]
+Сила излучения в направлении точки и облучённость:
+\begin{align*}
+I(s)&=I_0\max\bigl(0,\,\mathbf{A}\cdot(-\mathbf{L}_{\mathrm{dir}})\bigr),\\
+E(P)&=\frac{I(s)}{r^2}\max(0,\,\mathbf{N}\cdot\mathbf{L}_{\mathrm{dir}}).
+\end{align*}
+Косинус \(\mathbf{A}\cdot(-\mathbf{L}_{\mathrm{dir}})\) равен нулю, если точка лежит вне передней полусферы диаграммы.
+
+Коэффициент отражения Блинна--Фонга:
+\[
+\mathbf{h}=\mathrm{normalize}\,(\mathbf{L}_{\mathrm{dir}}+\mathbf{V}),\qquad
+f=k_d+k_s\bigl(\max(0,\,\mathbf{N}\cdot\mathbf{h})\bigr)^{k_e}.
+\]
+Яркость в Вт/(ср\(\cdot\)м\(^2\))~--- сумма вкладов источников:
+\[
+B(P,\mathbf{V})=\frac{1}{\pi}\sum_i E_i(P)\,f_i.
+\]
+Для картинки значения делятся на максимум по видимой сфере и переводятся в диапазон \(0\ldots 255\). В CSV сохраняются абсолютные величины, минимум, максимум и три точки: ближайшие видимые пиксели к центру кадра, к левому краю средней строки и к верхнему краю среднего столбца.
+
+\section{Параметры примера}
+
+\begin{table}[H]
+\centering
+\caption{Параметры расчёта}
+\begin{tabular}{ll}
+\toprule
+Параметр & Значение \\
+\midrule
+Экран & \(2500\times 2500\) мм \\
+Разрешение & \(320\times 320\) пикселей \\
+Наблюдатель & \((0,\,0,\,9000)\) мм \\
+Центр сферы & \((0,\,0,\,3000)\) мм \\
+Радиус сферы & \(800\) мм \\
+Источник & \((0,\,0,\,6000)\) мм \\
+Направление & \(\theta=0^\circ\), \(\varphi=0^\circ\) (вертикально вниз) \\
+Сила излучения \(I_0\) & \(1000\) Вт/ср \\
+\(k_d,\,k_s,\,k_e\) & \(0{,}8;\;0{,}8;\;48\) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Результаты}
+
+Сфера видна в 8388 пикселях. Источник стоит над сферой и светит вертикально вниз, поэтому часть видимой поверхности в его диаграмму не попадает: минимальная яркость на видимой сфере равна \(0\) Вт/(ср\(\cdot\)м\(^2\)) (строка 108, столбец 156). Максимальная~--- \(104{,}918\) Вт/(ср\(\cdot\)м\(^2\)) в пикселе (строка 159, столбец 159).
+
+\begin{table}[H]
+\centering
+\caption{Яркость в трёх точках сферы}
+\begin{tabular}{lcccc}
+\toprule
+Точка & Строка & Столбец & Координаты, мм & Яркость, Вт/(ср\(\cdot\)м\(^2\)) \\
+\midrule
+Центр & 160 & 160 & \((6{,}8;\,-6{,}8;\,3799{,}9)\) & \(104{,}918\) \\
+Слева & 160 & 108 & \((-782{,}2;\,-7{,}6;\,3167{,}6)\) & \(0\) \\
+Сверху & 108 & 160 & \((7{,}6;\,782{,}2;\,3167{,}6)\) & \(0\) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth]{brightness.png}
+\caption{Нормированное распределение яркости (0--255)}
+\end{figure}
+
+\section{Выводы}
+
+Построено приложение, которое находит видимые точки сферы трассировкой лучей из наблюдателя и считает в них яркость по модели Блинна--Фонга с ламбертовской диаграммой точечных источников. Для выбранных параметров получен кадр \(320\times 320\) с выраженным бликом. Абсолютные значения записаны в CSV, изображение~--- в PNG.
+
+Код программы~--- файл \texttt{app.py}. В интерфейсе можно добавлять и удалять источники и задавать каждому наклон и азимут; пример рассчитан с одним источником, смотрящим вертикально вниз. Для запуска нужны Python~3 и библиотека Pillow.
+
+\section{Листинг функции calculate}
+
+{\footnotesize
+\begin{verbatim}
+def calculate(s: Settings):
+    """Сетка яркости в Вт/(ср*м^2), точки попадания и шаг пикселя в мм."""
+    w, h = s.width_px, s.height_px
+    # Шаг пикселя в мм. Для квадратных пикселей dx = dy.
+    dx, dy = s.width_mm / w, s.height_mm / h
+    if not math.isclose(dx, dy, rel_tol=1e-6, abs_tol=1e-6):
+        raise ValueError("Разрешение должно давать квадратные пиксели: ширина/px = высота/px.")
+    if w < 200 or h < 200 or w > 800 or h > 800:
+        raise ValueError("Разрешение: от 200 до 800 пикселей по каждой стороне.")
+    if not (100 <= s.width_mm <= 10000 and 100 <= s.height_mm <= 10000):
+        raise ValueError("Размеры экрана должны быть в диапазоне 100–10000 мм.")
+    if min(s.width_mm, s.height_mm, s.radius, s.shininess) <= 0:
+        raise ValueError("Размеры, радиус и показатель n должны быть больше нуля.")
+    if not (0 <= s.kd <= 1 and 0 <= s.ks <= 1):
+        raise ValueError("Коэффициенты kd и ks должны быть в диапазоне 0–1.")
+    if not (-10000 <= s.center_x <= 10000 and -10000 <= s.center_y <= 10000 and
+            100 <= s.center_z <= 10000):
+        raise ValueError("Координаты центра сферы выходят за диапазоны задания.")
+    if not s.lights:
+        raise ValueError("Добавьте хотя бы один источник света.")
+    for number, light in enumerate(s.lights, 1):
+        if not (-10000 <= light.x <= 10000 and -10000 <= light.y <= 10000 and
+                100 <= light.z <= 10000):
+            raise ValueError(f"Координаты источника {number} выходят за диапазоны задания.")
+        if not (0.01 <= light.intensity <= 10000):
+            raise ValueError(f"Сила излучения источника {number} должна быть в диапазоне 0.01–10000 Вт/ср.")
+
+    # Наблюдатель O = (0, 0, zO), центр сферы C = (xC, yC, zC).
+    ox, oy, oz = 0.0, 0.0, s.observer_z
+    cx, cy, cz = s.center_x, s.center_y, s.center_z
+    # Плоскость экрана между наблюдателем и центром: z_s = (zO + zC) / 2.
+    screen_z = (oz + cz) / 2
+
+    # Ось диаграммы A. При наклоне 0° источник смотрит вертикально вниз, A = (0, 0, -1).
+    # Наклон theta отводит ось от вертикали, азимут phi поворачивает её вокруг Z:
+    # A = (sin theta * cos phi, sin theta * sin phi, -cos theta).
+    sources = []
+    for item in s.lights:
+        tilt = math.radians(item.tilt_deg)
+        azimuth = math.radians(item.azimuth_deg)
+        ax = math.sin(tilt) * math.cos(azimuth)
+        ay = math.sin(tilt) * math.sin(azimuth)
+        az = -math.cos(tilt)
+        sources.append((item.x, item.y, item.z, ax, ay, az, item.intensity))
+
+    grid, hits = [], []
+    for row in range(h):
+        # Центр пикселя: y = H/2 - (строка + 1/2) * dy. Строка 0 — верх экрана.
+        y = s.height_mm / 2 - (row + 0.5) * dy
+        vals, row_hits = [], []
+        for col in range(w):
+            # Центр пикселя: x = -W/2 + (столбец + 1/2) * dx. Столбец 0 — левый край.
+            x = -s.width_mm / 2 + (col + 0.5) * dx
+
+            # Направление луча D = normalize(точка экрана - O).
+            dxr, dyr, dzr = x - ox, y - oy, screen_z - oz
+            dir_len = math.sqrt(dxr * dxr + dyr * dyr + dzr * dzr)
+            dxr, dyr, dzr = dxr / dir_len, dyr / dir_len, dzr / dir_len
+
+            # Луч O + tD пересекает сферу |P - C| = R.
+            # При |D| = 1: t^2 + b*t + c = 0,
+            # b = 2(O - C)*D,  c = |O - C|^2 - R^2.
+            ocx, ocy, ocz = ox - cx, oy - cy, oz - cz
+            b = 2 * (ocx * dxr + ocy * dyr + ocz * dzr)
+            c = ocx * ocx + ocy * ocy + ocz * ocz - s.radius * s.radius
+            discriminant = b * b - 4 * c
+            if discriminant < 0:
+                vals.append(0.0)
+                row_hits.append(None)
+                continue
+            # Ближайшая точка входа: t = (-b - sqrtDelta) / 2.
+            t = (-b - math.sqrt(discriminant)) / 2
+            if t <= 0:
+                vals.append(0.0)
+                row_hits.append(None)
+                continue
+
+            # P = O + tD
+            px, py, pz = ox + t * dxr, oy + t * dyr, oz + t * dzr
+            # N = normalize(P - C)
+            nx, ny, nz = px - cx, py - cy, pz - cz
+            n_len = math.sqrt(nx * nx + ny * ny + nz * nz)
+            nx, ny, nz = nx / n_len, ny / n_len, nz / n_len
+            # V = normalize(O - P) — направление на наблюдателя
+            vx, vy, vz = ox - px, oy - py, oz - pz
+            v_len = math.sqrt(vx * vx + vy * vy + vz * vz)
+            vx, vy, vz = vx / v_len, vy / v_len, vz / v_len
+
+            # B(P, V) = (1/pi) * sum E_i(P) * f_i
+            brightness_sum = 0.0
+            for lx, ly, lz, ax, ay, az, intensity in sources:
+                # L = normalize(положение источника - P)
+                lux, luy, luz = lx - px, ly - py, lz - pz
+                light_len = math.sqrt(lux * lux + luy * luy + luz * luz)
+                Lx, Ly, Lz = lux / light_len, luy / light_len, luz / light_len
+                # r в метрах: координаты сцены заданы в миллиметрах.
+                r_squared = max((light_len / 1000) ** 2, 1e-18)
+
+                # I(s) = I0 * max(0, A * (-L)) — ламбертовская диаграмма источника.
+                source_cos = max(0.0, ax * (-Lx) + ay * (-Ly) + az * (-Lz))
+                emitted = intensity * source_cos
+
+                # E(P) = I(s) * max(0, N * L) / r^2 — облучённость.
+                surface_cos = max(0.0, nx * Lx + ny * Ly + nz * Lz)
+                irradiance = emitted * surface_cos / r_squared
+
+                # h = normalize(L + V) — полувектор Блинна.
+                hx, hy, hz = Lx + vx, Ly + vy, Lz + vz
+                h_len = math.sqrt(hx * hx + hy * hy + hz * hz)
+                hx, hy, hz = hx / h_len, hy / h_len, hz / h_len
+                # f = kd + ks * max(0, N * h)^ke
+                specular = max(0.0, nx * hx + ny * hy + nz * hz) ** s.shininess
+                reflection = s.kd + s.ks * specular
+
+                brightness_sum += irradiance * reflection
+
+            brightness = brightness_sum / math.pi
+            vals.append(brightness)
+            row_hits.append((px, py, pz))
+        grid.append(vals)
+        hits.append(row_hits)
+    return grid, hits, dx
+\end{verbatim}
+}
+
+\end{document}

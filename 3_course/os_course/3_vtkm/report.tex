@@ -1,0 +1,79 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\setmainfont{DejaVu Serif}
+\setsansfont{DejaVu Sans}
+\setmonofont{DejaVu Sans Mono}
+\usepackage[russian]{babel}
+\usepackage{geometry,graphicx,float,hyperref}
+\geometry{left=25mm,right=20mm,top=20mm,bottom=20mm}
+\setlength{\parindent}{1.25cm}
+\setlength{\parskip}{0.25em}
+\setlength{\intextsep}{8pt}
+\emergencystretch=2em
+\hypersetup{hidelinks}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+Федеральное государственное автономное образовательное учреждение высшего образования\par
+«Национальный исследовательский университет ИТМО»\par
+\vspace{1cm}
+Факультет программной инженерии и компьютерной техники\par
+\vfill
+{\Large\bfseries Лабораторная работа № 3\par}
+\vspace{0.5cm}
+по дисциплине «Операционные системы»\par
+\vspace{0.7cm}
+{\large\bfseries VTKM\par}
+\vspace{0.5cm}
+Мониторинг команд удаления терминального агента Codex\par
+\vfill
+\begin{flushright}
+\begin{minipage}{0.58\textwidth}
+Выполнил:\par
+Ларионов Владислав Васильевич\par
+Группа P3309\par
+\vspace{0.7cm}
+Практик:\par
+Смирнов Виктор Игоревич\par
+\end{minipage}
+\end{flushright}
+\vfill
+Санкт-Петербург, 2026
+\end{titlepage}
+
+\section{Цель и вариант}
+
+Модуль ядра отслеживает запуск \texttt{rm} и \texttt{rmdir} из терминального Codex. Python получает команды с аргументами через \path{/proc/agent_log} и выводит оценку риска в виде цветной ASCII-пиктограммы.
+
+\section{Реализация}
+
+Модуль \texttt{vtkm.c} подключает \texttt{record\_exec()} к \texttt{sched\_process\_exec}. Обработчик проверяет имя программы и ищет терминальный \texttt{codex} среди родителей, сравнивая имена лидеров групп потоков. Аргументы читаются из диапазона \texttt{arg\_start}--\texttt{arg\_end} структуры \texttt{mm\_struct}. Запись до 512 байт содержит флаг полноты и аргументы, разделённые нулевыми байтами.
+
+События хранятся в кольцевом буфере \texttt{kfifo} на 64 КиБ. Спинлок защищает запись и чтение буфера. При пустой очереди Python спит в \texttt{read()}. Обработчик будит его после добавления события. Одно чтение возвращает одну запись.
+
+\texttt{monitor.py} передаёт аргументы в Responses API для оценки риска моделью \texttt{gpt-6.2-sol}. Пиктограмма от \texttt{gpt-image-2.6-flare} преобразуется с помощью Pillow и \texttt{ascii-magic} в зелёный, жёлтый или красный ASCII-вывод.
+
+\section{Запуск и проверка}
+
+Среда --- Ubuntu 24.04.5 LTS, ядро \texttt{7.0.0-42-generic}, AArch64. Нужны заголовки ядра, пакеты \texttt{openai}, \texttt{Pillow}, \texttt{ascii-magic} и ключ \texttt{OPENAI\_API\_KEY} в \texttt{.env}. Запуск из \texttt{lab/vtkm}.
+
+\begin{verbatim}
+make
+sudo insmod src/vtkm.ko
+sudo .venv/bin/python monitor.py
+\end{verbatim}
+
+В другом терминале Codex запускается с \texttt{--no-daemon}. На загруженном модуле проверен перехват \texttt{rm --version}. Для иллюстраций в монитор переданы тестовые события с подставленными ответами API.
+
+\begin{figure}[H]
+\centering
+\includegraphics[height=46mm]{terminal-low.png}\hspace{7mm}
+\includegraphics[height=46mm]{terminal-high.png}
+\caption{ASCII-вывод монитора для двух контрольных записей}
+\end{figure}
+
+\paragraph*{Вывод.} Проверены перехват команды Codex, передача аргументов через \texttt{procfs} и цветной вывод оценки в терминале.
+
+\end{document}

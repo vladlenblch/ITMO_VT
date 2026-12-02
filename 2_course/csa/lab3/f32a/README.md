@@ -1,8 +1,8 @@
-# 🎯 Лабораторная работа №3.2
+# Лабораторная работа №3.2
 
 ![Assembly](https://img.shields.io/badge/Assembly-6E4C13?style=flat&logo=assemblyscript&logoColor=white)
 
-## 👤 Автор
+## Автор
 
 - Ларионов Владислав Васильевич
 - Группа: P3209
