@@ -1,0 +1,22 @@
+[
+  {
+    "name": "P3210",
+    "coordinates": {"x": 10.5, "y": 20},
+    "studentsCount": 25,
+    "expelledStudents": 1,
+    "transferredStudents": 2,
+    "formOfEducation": "FULL_TIME_EDUCATION",
+    "shouldBeExpelled": 1,
+    "averageMark": 4.5,
+    "semesterEnum": "FIRST",
+    "groupAdmin": {
+      "name": "Иван Иванов",
+      "eyeColor": "RED",
+      "hairColor": "WHITE",
+      "passportID": "1234567890",
+      "nationality": "USA",
+      "birthday": "2000-01-15",
+      "location": {"x": 10, "y": 20, "z": 30, "name": "Санкт-Петербург"}
+    }
+  }
+]

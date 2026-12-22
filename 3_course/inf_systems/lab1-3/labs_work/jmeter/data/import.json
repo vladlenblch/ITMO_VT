@@ -1,0 +1,34 @@
+[
+  {
+    "name": "__RUN__-__CASE__-user-__USER__-first",
+    "coordinates": {"x": 101.5, "y": 101},
+    "studentsCount": 25,
+    "expelledStudents": 1,
+    "transferredStudents": 2,
+    "formOfEducation": "FULL_TIME_EDUCATION",
+    "shouldBeExpelled": 1,
+    "averageMark": 4.5,
+    "groupAdmin": {
+      "name": "__RUN__-__CASE__-user-__USER__-first-admin",
+      "eyeColor": "RED", "hairColor": "WHITE", "nationality": "USA",
+      "passportID": "__RUN__-__CASE__-user-__USER__-first-passport",
+      "location": {"x": 101, "y": 102, "z": 103}
+    }
+  },
+  {
+    "name": "__RUN__-__CASE__-user-__USER__-second",
+    "coordinates": {"x": 102.5, "y": 102},
+    "studentsCount": 30,
+    "expelledStudents": 1,
+    "transferredStudents": 2,
+    "formOfEducation": "EVENING_CLASSES",
+    "shouldBeExpelled": 2,
+    "averageMark": 4.7,
+    "groupAdmin": {
+      "name": "__RUN__-__CASE__-user-__USER__-second-admin",
+      "eyeColor": "YELLOW", "hairColor": "RED", "nationality": "CHINA",
+      "passportID": "__RUN__-__CASE__-user-__USER__-second-passport",
+      "location": {"x": 201, "y": 202, "z": 203}
+    }
+  }
+]

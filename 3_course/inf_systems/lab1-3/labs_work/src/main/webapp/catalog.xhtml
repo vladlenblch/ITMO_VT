@@ -1,0 +1,92 @@
+<ui:composition template="/template.xhtml" xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets" xmlns:p="http://primefaces.org/ui">
+    <ui:define name="title">Связанные объекты</ui:define>
+    <ui:define name="content">
+        <h1>Связанные объекты</h1>
+        <p:messages showIcon="false" closable="true"/>
+
+        <section class="block">
+            <h3>Координаты</h3>
+            <h:form>
+                <div class="fields">
+                    <h:outputLabel for="x" value="X (больше -434)"/>
+                    <h:inputText id="x" value="#{catalog.coordinatesX}" required="true" requiredMessage="Укажите X" converterMessage="X должен быть числом"/>
+                    <h:outputLabel for="y" value="Y (больше -990)"/>
+                    <h:inputText id="y" value="#{catalog.coordinates.y}" required="true" requiredMessage="Укажите Y" converterMessage="Y должен быть целым числом"/>
+                </div>
+                <div class="actions"><h:commandButton value="Создать координаты" action="#{catalog.saveCoordinates}"/></div>
+            </h:form>
+            <h:form>
+                <p:poll interval="3" update="table"/>
+                <div class="table-wrap">
+                    <p:dataTable id="table" value="#{catalog.allCoordinates}" var="c" paginator="true" rows="10" paginatorPosition="bottom" paginatorAlwaysVisible="false" emptyMessage="Нет координат">
+                        <p:column headerText="ID">#{c.id}</p:column><p:column headerText="X">#{c.x}</p:column><p:column headerText="Y">#{c.y}</p:column>
+                    </p:dataTable>
+                </div>
+            </h:form>
+        </section>
+
+        <section class="block">
+            <h3>Местоположения</h3>
+            <h:form>
+                <div class="fields">
+                    <h:outputLabel for="x" value="X"/><h:inputText id="x" value="#{catalog.locationX}" required="true" requiredMessage="Укажите X" converterMessage="X должен быть целым числом"/>
+                    <h:outputLabel for="y" value="Y"/><h:inputText id="y" value="#{catalog.locationY}" required="true" requiredMessage="Укажите Y" converterMessage="Y должен быть целым числом"/>
+                    <h:outputLabel for="z" value="Z"/><h:inputText id="z" value="#{catalog.locationZ}" required="true" requiredMessage="Укажите Z" converterMessage="Z должен быть целым числом"/>
+                    <h:outputLabel for="name" value="Название (необязательно)"/><h:inputText id="name" value="#{catalog.location.name}"/>
+                </div>
+                <div class="actions"><h:commandButton value="Создать местоположение" action="#{catalog.saveLocation}"/></div>
+            </h:form>
+            <h:form>
+                <p:poll interval="3" update="table"/>
+                <div class="table-wrap">
+                    <p:dataTable id="table" value="#{catalog.allLocations}" var="l" paginator="true" rows="10" paginatorPosition="bottom" paginatorAlwaysVisible="false" emptyMessage="Нет местоположений">
+                        <p:column headerText="ID">#{l.id}</p:column><p:column headerText="X">#{l.x}</p:column><p:column headerText="Y">#{l.y}</p:column><p:column headerText="Z">#{l.z}</p:column><p:column headerText="Название">#{l.name}</p:column>
+                    </p:dataTable>
+                </div>
+            </h:form>
+        </section>
+
+        <section class="block">
+            <h3>Администраторы</h3>
+            <h:form>
+                <div class="fields">
+                    <h:outputLabel for="name" value="Имя"/><h:inputText id="name" value="#{catalog.person.name}" required="true" requiredMessage="Укажите имя"/>
+                    <h:outputLabel for="eyes" value="Цвет глаз"/>
+                    <h:selectOneMenu id="eyes" value="#{catalog.person.eyeColor}" required="true" requiredMessage="Выберите цвет глаз">
+                        <f:selectItem itemLabel="Выберите цвет глаз" itemValue="#{null}" noSelectionOption="true"/><f:selectItems value="#{catalog.colors}"/>
+                    </h:selectOneMenu>
+                    <h:outputLabel for="hair" value="Цвет волос"/>
+                    <h:selectOneMenu id="hair" value="#{catalog.person.hairColor}" required="true" requiredMessage="Выберите цвет волос">
+                        <f:selectItem itemLabel="Выберите цвет волос" itemValue="#{null}" noSelectionOption="true"/><f:selectItems value="#{catalog.colors}"/>
+                    </h:selectOneMenu>
+                    <h:outputLabel for="location" value="Местоположение"/>
+                    <h:selectOneMenu id="location" value="#{catalog.locationId}" required="true" requiredMessage="Выберите местоположение">
+                        <f:selectItem itemLabel="Выберите местоположение" itemValue="#{null}" noSelectionOption="true"/>
+                        <f:selectItems value="#{catalog.allLocations}" var="l" itemLabel="#{l}" itemValue="#{l.id}"/>
+                    </h:selectOneMenu>
+                    <h:outputLabel for="birthday" value="Дата рождения (дд.мм.гггг, необязательно)"/>
+                    <h:inputText id="birthday" value="#{catalog.person.birthday}" converterMessage="Дата рождения должна быть в формате дд.мм.гггг">
+                        <f:convertDateTime pattern="dd.MM.yyyy" timeZone="Europe/Moscow"/>
+                    </h:inputText>
+                    <h:outputLabel for="passport" value="Паспорт (минимум 6 символов)"/>
+                    <h:inputText id="passport" value="#{catalog.person.passportID}" required="true" requiredMessage="Укажите паспорт"/>
+                    <h:outputLabel for="country" value="Гражданство"/>
+                    <h:selectOneMenu id="country" value="#{catalog.person.nationality}" required="true" requiredMessage="Выберите гражданство">
+                        <f:selectItem itemLabel="Выберите гражданство" itemValue="#{null}" noSelectionOption="true"/><f:selectItems value="#{catalog.countries}"/>
+                    </h:selectOneMenu>
+                </div>
+                <div class="actions"><h:commandButton value="Создать администратора" action="#{catalog.savePerson}"/></div>
+            </h:form>
+            <h:form>
+                <p:poll interval="3" update="table"/>
+                <div class="table-wrap">
+                    <p:dataTable id="table" value="#{catalog.allPersons}" var="p" paginator="true" rows="10" paginatorPosition="bottom" paginatorAlwaysVisible="false" emptyMessage="Нет администраторов">
+                        <p:column headerText="ID">#{p.id}</p:column><p:column headerText="Имя">#{p.name}</p:column><p:column headerText="Цвет глаз">#{p.eyeColor}</p:column><p:column headerText="Цвет волос">#{p.hairColor}</p:column><p:column headerText="Местоположение">#{p.location}</p:column><p:column headerText="Дата рождения"><h:outputText value="#{p.birthday}"><f:convertDateTime pattern="dd.MM.yyyy" timeZone="Europe/Moscow"/></h:outputText></p:column><p:column headerText="Паспорт">#{p.passportID}</p:column><p:column headerText="Гражданство">#{p.nationality}</p:column>
+                    </p:dataTable>
+                </div>
+            </h:form>
+        </section>
+    </ui:define>
+</ui:composition>

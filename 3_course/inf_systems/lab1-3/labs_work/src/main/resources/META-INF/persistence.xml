@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<persistence xmlns="https://jakarta.ee/xml/ns/persistence"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xsi:schemaLocation="https://jakarta.ee/xml/ns/persistence https://jakarta.ee/xml/ns/persistence/persistence_3_0.xsd"
+             version="3.0">
+    <persistence-unit name="studs" transaction-type="JTA">
+        <provider>org.eclipse.persistence.jpa.PersistenceProvider</provider>
+        <jta-data-source>java:app/jdbc/studs</jta-data-source>
+        <class>ru.vladlenblch.labs_work.model.StudyGroup</class>
+        <class>ru.vladlenblch.labs_work.model.Coordinates</class>
+        <class>ru.vladlenblch.labs_work.model.Person</class>
+        <class>ru.vladlenblch.labs_work.model.Location</class>
+        <class>ru.vladlenblch.labs_work.model.AppUser</class>
+        <class>ru.vladlenblch.labs_work.model.ImportOperation</class>
+        <shared-cache-mode>ENABLE_SELECTIVE</shared-cache-mode>
+        <validation-mode>CALLBACK</validation-mode>
+        <properties>
+            <property name="eclipselink.session.customizer" value="ru.vladlenblch.labs_work.storage.InfinispanL2"/>
+            <property name="eclipselink.logging.level" value="WARNING"/>
+        </properties>
+    </persistence-unit>
+</persistence>

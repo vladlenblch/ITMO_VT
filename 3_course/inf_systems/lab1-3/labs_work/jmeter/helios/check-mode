@@ -1,0 +1,31 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+
+fail() { echo 'Запустите приложение через ~/start-lab.sh --checks.' >&2; exit 1; }
+. "${LAB3_ENV_FILE:-$HOME/lab3-2pc/infra.env}"
+test -s checks.pid || fail
+pid=$(cat checks.pid)
+case "$pid" in ''|*[!0-9]*) fail ;; esac
+kill -0 "$pid" 2>/dev/null || fail
+procstat -e "$pid" 2>/dev/null | awk -v url="jdbc:postgresql://127.0.0.1:26920/$PGDATABASE" -v bucket="$S3_BUCKET" '
+    {
+        for (i = 1; i <= NF; i++) {
+            if ($i == "LAB_IMPORT_TEST_FAILURES=true") demo = 1
+            if ($i == "STUDS_DB_URL=" url || index($i, "STUDS_DB_URL=" url "?") == 1) pg = 1
+            if ($i == "S3_ENDPOINT=http://127.0.0.1:26921") s3 = 1
+            if ($i == "S3_BUCKET=" bucket) expectedBucket = 1
+        }
+    }
+    END { exit !(demo && pg && s3 && expectedBucket) }
+' || fail
+
+# Payara может вернуть управление до загрузки приложения.
+url="http://127.0.0.1:${LAB_HTTP_PORT:-26728}/labs_work-1.0-SNAPSHOT/"
+for attempt in $(seq 1 24); do
+    if curl -fs --max-time 3 "$url" | grep -q 'loginForm:login'; then exit 0; fi
+    if [ "$attempt" = 1 ]; then echo 'Ждём страницу входа Payara...'; fi
+    sleep 2
+done
+echo "Страница входа не открылась. Проверьте server.log и $url" >&2
+exit 1

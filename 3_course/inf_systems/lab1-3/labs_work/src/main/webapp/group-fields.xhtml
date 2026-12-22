@@ -1,0 +1,48 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets">
+    <div class="fields">
+        <h:outputLabel for="name" value="Название"/>
+        <h:inputText id="name" value="#{groups.group.name}" required="true" requiredMessage="Укажите название группы"/>
+
+        <h:outputLabel for="coordinates" value="Координаты"/>
+        <h:selectOneMenu id="coordinates" value="#{groups.coordinatesId}" required="true" requiredMessage="Выберите координаты">
+            <f:selectItem itemLabel="Выберите координаты" itemValue="#{null}" noSelectionOption="true"/>
+            <f:selectItems value="#{groups.coordinates}" var="c" itemLabel="#{c}" itemValue="#{c.id}"/>
+        </h:selectOneMenu>
+
+        <h:outputLabel for="students" value="Студентов (больше 0)"/>
+        <h:inputText id="students" value="#{groups.group.studentsCount}" required="true" requiredMessage="Укажите количество студентов" converterMessage="Количество студентов должно быть целым числом"/>
+
+        <h:outputLabel for="expelled" value="Отчисленных (больше 0)"/>
+        <h:inputText id="expelled" value="#{groups.expelledStudentsInput}" required="true" requiredMessage="Укажите количество отчисленных" converterMessage="Количество отчисленных должно быть целым числом"/>
+
+        <h:outputLabel for="transferred" value="Переведённых (больше 0)"/>
+        <h:inputText id="transferred" value="#{groups.group.transferredStudents}" required="true" requiredMessage="Укажите количество переведённых" converterMessage="Количество переведённых должно быть целым числом"/>
+
+        <h:outputLabel for="education" value="Форма обучения"/>
+        <h:selectOneMenu id="education" value="#{groups.group.formOfEducation}" required="true" requiredMessage="Выберите форму обучения">
+            <f:selectItem itemLabel="Выберите форму обучения" itemValue="#{null}" noSelectionOption="true"/>
+            <f:selectItems value="#{groups.educationForms}"/>
+        </h:selectOneMenu>
+
+        <h:outputLabel for="should" value="Должны быть отчислены (больше 0)"/>
+        <h:inputText id="should" value="#{groups.shouldBeExpelledInput}" required="true" requiredMessage="Укажите количество к отчислению" converterMessage="Количество к отчислению должно быть целым числом"/>
+
+        <h:outputLabel for="mark" value="Средний балл (больше 0)"/>
+        <h:inputText id="mark" value="#{groups.averageMarkInput}" required="true" requiredMessage="Укажите средний балл" converterMessage="Средний балл должен быть числом"/>
+
+        <h:outputLabel for="semester" value="Семестр"/>
+        <h:selectOneMenu id="semester" value="#{groups.group.semesterEnum}">
+            <f:selectItem itemLabel="Не указан" itemValue="#{null}"/>
+            <f:selectItems value="#{groups.semesters}"/>
+        </h:selectOneMenu>
+
+        <h:outputLabel for="admin" value="Администратор"/>
+        <h:selectOneMenu id="admin" value="#{groups.adminId}">
+            <f:selectItem itemLabel="Не указан" itemValue="#{null}"/>
+            <f:selectItems value="#{groups.persons}" var="p" itemLabel="#{p}" itemValue="#{p.id}"/>
+        </h:selectOneMenu>
+    </div>
+</ui:composition>

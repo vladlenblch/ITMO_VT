@@ -1,0 +1,147 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+
+mode=${1:-}
+case "$mode" in
+    s3|db) ;;
+    *) echo 'usage: failure-check {s3|db}' >&2; exit 2 ;;
+esac
+./check-mode
+./proxy pg status
+./proxy s3 status
+. "${LAB3_ENV_FILE:-$HOME/lab3-2pc/infra.env}"
+
+umask 077
+mkdir -p runs
+out=$(mktemp -d "$PWD/runs/fault-$mode.XXXXXX")
+marker=${LAB_RUN_ID:-jmchk-$(date +%s)-$$}
+case "$marker" in
+    jmchk-?*) ;;
+    *) echo 'LAB_RUN_ID должен начинаться с jmchk-.' >&2; exit 2 ;;
+esac
+case "$marker" in *[!a-zA-Z0-9_-]*) echo 'Некорректный LAB_RUN_ID.' >&2; exit 2 ;; esac
+group_name="$marker-group"
+file="$marker.json"
+cat > "$out/$file" <<EOF
+[{"name":"$group_name","coordinates":{"x":10.5,"y":20},"studentsCount":25,
+  "expelledStudents":1,"transferredStudents":2,"formOfEducation":"FULL_TIME_EDUCATION",
+  "shouldBeExpelled":1,"averageMark":4.5}]
+EOF
+
+pg() { PGCONNECT_TIMEOUT=4 psql -XwAt -v ON_ERROR_STOP=1 "$@"; }
+head_object() {
+    printf 'user = "%s:%s"\n' "$S3_ACCESS_KEY" "$S3_SECRET_KEY" |
+        curl --config - --silent --show-error --head --output /dev/null --write-out '%{http_code}' \
+            --connect-timeout 2 --max-time 4 --aws-sigv4 aws:amz:us-east-1:s3 \
+            "$S3_ENDPOINT/$S3_BUCKET/$1"
+}
+last_id=$(pg -c 'SELECT COALESCE(max(id), 0) FROM import_operations')
+read_state() {
+    row=$(pg -F '|' -v filename="$file" -v group_name="$group_name" -v cutoff="$last_id" <<'SQL'
+SELECT id, status, COALESCE(object_key, ''),
+       (SELECT count(*) FROM study_groups WHERE name = :'group_name'),
+       COALESCE((SELECT CASE WHEN commit_decided THEN 'COMMIT' ELSE 'ROLLBACK' END
+                 FROM import_commit_decisions WHERE operation_id = i.id), 'NONE')
+FROM import_operations i
+WHERE file_name = :'filename' AND id > :cutoff
+ORDER BY id DESC LIMIT 1;
+SQL
+)
+    IFS='|' read -r operation status key groups decided <<EOF
+$row
+EOF
+}
+prepared() {
+    pg -v object_key="$1" <<'SQL'
+SELECT count(*) FROM pg_prepared_xacts
+WHERE database = current_database()
+  AND gid = '466468_' || encode(convert_to(:'object_key', 'UTF8'), 'base64') || '_AQ==';
+SQL
+}
+
+restore=
+cleanup() {
+    if [ -n "$restore" ]; then ./proxy "$restore" start >&2; fi
+}
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
+
+log=${LAB3_SERVER_LOG:-$HOME/servers/payara6/glassfish/domains/lab_s466468/logs/server.log}
+offset=$(wc -c < "$log")
+if [ "$mode" = s3 ]; then
+    restore=s3
+    ./proxy s3 stop
+    test "$(pg -c 'SELECT 1')" = 1
+    ./jmeter-run fault "$out/$file"
+    read_state
+    test -n "$key"
+    saved_key=$key
+    stage="staging/${saved_key#imports/}"
+    test "$groups" = 0
+    test "$decided" = ROLLBACK
+    test "$(head_object "$stage")" = 404
+    test "$(head_object "$saved_key")" = 404
+    printf 'PostgreSQL доступен. Решение ROLLBACK, групп 0. Ждём повторной попытки очистки.\n'
+else
+    ./jmeter-run fault "$out/$file" pause
+    ready=no
+    for second in $(seq 1 60); do
+        read_state
+        if [ "$status" = PROCESSING ] && [ -n "$key" ] && [ "$(prepared "$key")" = 1 ] &&
+                [ "$(head_object "staging/${key#imports/}")" = 200 ]; then
+            ready=yes
+            break
+        fi
+        sleep 1
+    done
+    if [ "$ready" != yes ]; then echo 'Не дождались подготовки после ответа на загрузку.' >&2; exit 1; fi
+    saved_key=$key
+    stage="staging/${saved_key#imports/}"
+    test "$groups" = 0
+    test "$decided" = NONE
+    test "$(head_object "$stage")" = 200
+    test "$(head_object "$saved_key")" = 404
+    printf 'Операция %s: PostgreSQL PREPARED, временный S3-объект 200, опубликованный 404.\n' "$operation"
+    restore=pg
+    ./proxy pg stop
+    test "$(pg -c 'SELECT 1')" = 1
+    test "$(head_object "$stage")" = 200
+fi
+
+# Держим прокси выключенным до первой неудачной попытки завершить импорт в фоне.
+for second in $(seq 1 150); do
+    if [ "$(wc -c < "$log")" -lt "$offset" ]; then offset=0; fi
+    if tail -c "+$((offset + 1))" "$log" | grep -Fq "Восстановление импорта $operation будет повторено"; then
+        break
+    fi
+    if [ "$second" = 150 ]; then echo "Нет записи о повторе импорта $operation." >&2; exit 1; fi
+    sleep 1
+done
+if [ "$mode" = db ]; then
+    read_state
+    test "$status" = PROCESSING
+    test "$groups" = 0
+    test "$decided" = NONE
+    test "$(prepared "$saved_key")" = 1
+    printf 'Связь с БД прервана. Статус PROCESSING, решения ещё нет. Временный файл доступен.\n'
+fi
+printf 'Payara записала повторную попытку для импорта %s. Восстанавливаем связь.\n' "$operation"
+./proxy "$restore" start
+restore=
+
+for second in $(seq 1 180); do
+    read_state
+    if [ "$status" = FAILED ] && [ -z "$key" ]; then
+        test "$groups" = 0
+        test "$decided" = ROLLBACK
+        test "$(prepared "$saved_key")" = 0
+        test "$(head_object "$stage")" = 404
+        test "$(head_object "$saved_key")" = 404
+        printf 'OK  Импорт %s | ROLLBACK, FAILED, групп 0, XA 0, ключ NULL, staging и imports вернули 404.\n' "$operation" | tee -a "$out/report.txt"
+        exit 0
+    fi
+    sleep 1
+done
+printf 'Не дождались отката операции %s, статус %s, групп %s.\n' "$operation" "$status" "$groups" >&2
+exit 1

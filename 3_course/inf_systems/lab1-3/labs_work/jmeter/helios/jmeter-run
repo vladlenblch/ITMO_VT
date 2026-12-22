@@ -1,0 +1,46 @@
+#!/bin/sh
+set -eu
+set -o pipefail
+cd "$(dirname "$0")"
+./check-mode
+umask 077
+mkdir -p runs
+
+plan=${1:-import-storage}
+case "$plan" in
+    import-storage|concurrency)
+        out=$(mktemp -d "$PWD/runs/$plan.XXXXXX")
+        id=${LAB_RUN_ID:-jmchk-$(date +%s)-$$}
+        case "$id" in
+            jmchk-?*) ;;
+            *) echo 'LAB_RUN_ID должен начинаться с jmchk-.' >&2; exit 2 ;;
+        esac
+        case "$id" in *[!a-zA-Z0-9_-]*) echo 'Некорректный LAB_RUN_ID.' >&2; exit 2 ;; esac
+        set -- "-JdemoFailure=true" "-JrunId=$id"
+        summary=summary.json
+        ;;
+    fault)
+        file=$(realpath "$2")
+        failure=${3:-}
+        login="$(basename "$file" .json)-user"
+        plan=fault-upload
+        out=$(dirname "$file")
+        set -- "-JuploadFile=$file" "-JuploadUser=$login" "-JuploadFailure=$failure" -JresponseTimeout=150000
+        summary=fault-summary.json
+        ;;
+    *) echo 'usage: jmeter-run [import-storage|concurrency|fault FILE [pause]]' >&2; exit 2 ;;
+esac
+printf 'Запуск %s. Дождитесь итоговой строки JMeter.\nРезультаты: %s\n' "$plan" "$out"
+env _JAVA_OPTIONS='-Xms24m -Xmx96m -XX:MaxMetaspaceSize=112m -XX:ReservedCodeCacheSize=32m -XX:+UseSerialGC -XX:ActiveProcessorCount=2' \
+    java -Duser.language=en -Duser.country=US -jar apache-jmeter-5.6.3/bin/ApacheJMeter.jar -n -t "$PWD/plan/$plan.jmx" \
+    "-JplanDir=$PWD/plan" "-Jport=${LAB_HTTP_PORT:-26728}" -Jcontext=/labs_work-1.0-SNAPSHOT \
+    "-Jout=$out" -Jjmeterengine.nongui.port=0 -l "$out/results.jtl" -j "$out/jmeter.log" \
+    "$@" 2>&1 | tee "$out/console.log" | awk '/^summary \+ / { print; fflush() }' ||
+    { tail -n 12 "$out/console.log" >&2; exit 1; }
+totals=$(grep '^summary = ' "$out/console.log" | tail -n 1)
+test -n "$totals" || { cat "$out/console.log" >&2; exit 1; }
+printf '%s\n' "$totals"
+test -s "$out/$summary" && test -s "$out/report.txt" || { tail -n 16 "$out/jmeter.log" >&2; exit 1; }
+cat "$out/report.txt"
+printf '%s\n' "$totals" | grep -Eq '^summary = +[1-9][0-9]* .* Err: +0 '
+if grep -q '"passed": false' "$out/$summary"; then exit 1; fi

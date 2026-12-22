@@ -1,0 +1,46 @@
+<ui:composition template="/template.xhtml" xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html" xmlns:ui="jakarta.faces.facelets" xmlns:f="jakarta.faces.core"
+                xmlns:p="http://primefaces.org/ui">
+    <ui:define name="title">Импорт и история | StudyGroup</ui:define>
+    <ui:define name="content">
+        <div class="page-heading"><h1>Импорт и история</h1></div>
+        <section class="panel">
+            <h2>Импорт групп</h2>
+            <p>JSON-массив групп с вложенными координатами, администратором и его местоположением.
+                При ошибке изменения из всего файла отменяются.</p>
+            <p><h:outputLink value="#{resource['examples:import.json']}">Пример JSON</h:outputLink></p>
+            <h:form id="importForm" enctype="multipart/form-data">
+                <p:messages showIcon="false" closable="true"/>
+                <h:outputLabel for="file" value="Файл JSON"/>
+                <h:inputFile id="file" value="#{imports.file}" required="true" requiredMessage="Выберите JSON-файл"/>
+                <div class="actions"><h:commandButton value="Импортировать" action="#{imports.upload}" styleClass="primary-button"/></div>
+            </h:form>
+        </section>
+        <section class="panel">
+            <h2>История импорта</h2>
+            <h:form id="historyForm">
+                <f:websocket channel="imports" user="#{account.user.login}">
+                    <f:ajax event="refresh" render=":historyForm:table"/>
+                </f:websocket>
+                <div class="table-wrap">
+                    <p:dataTable id="table" value="#{imports.history}" var="operation" paginator="true" rows="10"
+                                 paginatorPosition="bottom" paginatorAlwaysVisible="false" emptyMessage="Операций импорта пока нет">
+                        <p:column headerText="ID">#{operation.id}</p:column>
+                        <p:column headerText="Статус">#{operation.status.label}</p:column>
+                        <p:column headerText="Пользователь">#{operation.user.login}</p:column>
+                        <p:column headerText="Добавлено групп">#{operation.addedCount}</p:column>
+                        <p:column headerText="Файл">
+                            <h:outputText value="#{operation.fileName}" rendered="#{operation.status ne 'SUCCESS'}"/>
+                            <h:outputLink value="#{request.contextPath}/imports/download"
+                                          rendered="#{operation.status eq 'SUCCESS' and not empty operation.objectKey}">
+                                <f:param name="id" value="#{operation.id}"/>
+                                <h:outputText value="#{operation.fileName}"/>
+                            </h:outputLink>
+                        </p:column>
+                        <p:column headerText="Ошибка"><h:outputText value="#{operation.errorMessage}"/></p:column>
+                    </p:dataTable>
+                </div>
+            </h:form>
+        </section>
+    </ui:define>
+</ui:composition>

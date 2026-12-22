@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:ui="jakarta.faces.facelets" xmlns:p="http://primefaces.org/ui">
+<h:head>
+    <title><ui:insert name="title">StudyGroup</ui:insert></title>
+    <h:outputStylesheet library="css" name="style.css"/>
+</h:head>
+<h:body>
+    <header class="site-header">
+        <div class="header-inner">
+            <h:link outcome="index" styleClass="brand" value="StudyGroup"/>
+            <h:panelGroup rendered="#{account.loggedIn}" layout="block" styleClass="header-controls">
+                <nav aria-label="Основное меню">
+                    <h:link outcome="index" value="Группы"/>
+                    <h:link outcome="catalog" value="Связанные объекты"/>
+                    <h:link outcome="imports" value="Импорт и история"/>
+                </nav>
+                <h:form styleClass="account-menu">
+                    <strong><h:outputText value="#{account.user.login}"/></strong>
+                    <h:commandButton value="Выйти" action="#{account.signOut}"/>
+                </h:form>
+            </h:panelGroup>
+        </div>
+    </header>
+    <main>
+        <h:panelGroup rendered="#{account.loggedIn}" layout="block"><ui:insert name="content"/></h:panelGroup>
+        <h:panelGroup rendered="#{not account.loggedIn}" layout="block" styleClass="panel login-panel">
+            <h1>Вход</h1>
+            <h:form id="loginForm">
+                <p:messages showIcon="false" closable="true"/>
+                <div class="fields">
+                    <h:outputLabel for="login" value="Логин"/>
+                    <h:inputText id="login" value="#{account.login}" required="true" requiredMessage="Укажите логин"/>
+                </div>
+                <div class="actions"><h:commandButton value="Войти" action="#{account.signIn}"/></div>
+            </h:form>
+        </h:panelGroup>
+    </main>
+</h:body>
+</html>

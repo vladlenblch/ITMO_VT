@@ -1,0 +1,188 @@
+<ui:composition template="/template.xhtml" xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets" xmlns:p="http://primefaces.org/ui">
+    <ui:define name="title">Группы | StudyGroup</ui:define>
+    <ui:define name="content">
+        <div class="page-heading">
+            <h1>Учебные группы</h1>
+            <h:form>
+                <p:commandButton value="+ Новая группа" action="#{groups.prepareCreate}" process="@this" resetValues="true"
+                                 update=":editorForm" oncomplete="PF('editorDialog').show()" styleClass="primary-button"/>
+            </h:form>
+        </div>
+
+        <p:messages id="pageMessages" showIcon="false" closable="true"/>
+
+        <section class="panel" id="list">
+            <div class="panel-heading">
+                <div><h2>Список групп</h2><h:outputText id="groupTotal" value="Всего: #{groups.total}" styleClass="muted"/></div>
+                <h:form styleClass="lookup-form">
+                    <h:outputLabel for="lookup" value="Найти по ID"/>
+                    <h:inputText id="lookup" value="#{groups.lookupId}" required="true" requiredMessage="Укажите ID"
+                                 converterMessage="ID должен быть целым числом" validatorMessage="ID должен быть больше 0">
+                        <f:validateLongRange minimum="1"/>
+                    </h:inputText>
+                    <p:commandButton value="Открыть" action="#{groups.openById}" process="@form"
+                                     update=":detailForm:content :pageMessages"
+                                     oncomplete="if (!args.validationFailed) PF('detailDialog').show()"/>
+                </h:form>
+            </div>
+            <h:form id="listForm">
+                <p:poll interval="5" listener="#{groups.refresh}" update="table :groupTotal :detailForm:content :specialResults :specialForm:group"/>
+                <div class="table-wrap">
+                    <p:dataTable id="table" value="#{groups.all}" var="g" paginator="true" rows="10"
+                                 paginatorPosition="bottom" paginatorAlwaysVisible="false" emptyMessage="Групп пока нет. Создайте первую группу.">
+                        <p:column headerText="ID" sortBy="#{g.id}"><span class="id-cell">#{g.id}</span></p:column>
+                        <p:column headerText="Название" sortBy="#{g.name}" filterBy="#{g.name}" filterMatchMode="exact"><strong>#{g.name}</strong></p:column>
+                        <p:column headerText="Координаты" sortBy="#{g.coordinates.id}">#{g.coordinates}</p:column>
+                        <p:column headerText="Создана" sortBy="#{g.creationDate}"><h:outputText value="#{g.creationDate}"><f:convertDateTime pattern="dd.MM.yyyy HH:mm" timeZone="Europe/Moscow"/></h:outputText></p:column>
+                        <p:column headerText="Студентов" sortBy="#{g.studentsCount}">#{g.studentsCount}</p:column>
+                        <p:column headerText="Отчисленных" sortBy="#{g.expelledStudents}">#{g.expelledStudents}</p:column>
+                        <p:column headerText="Переведённых" sortBy="#{g.transferredStudents}">#{g.transferredStudents}</p:column>
+                        <p:column headerText="Форма" sortBy="#{g.formName}" filterBy="#{g.formName}" filterMatchMode="exact">#{g.formName}</p:column>
+                        <p:column headerText="К отчислению" sortBy="#{g.shouldBeExpelled}">#{g.shouldBeExpelled}</p:column>
+                        <p:column headerText="Средний балл" sortBy="#{g.averageMark}">#{g.averageMark}</p:column>
+                        <p:column headerText="Семестр" sortBy="#{g.semesterName}" filterBy="#{g.semesterName}" filterMatchMode="exact">#{g.semesterName}</p:column>
+                        <p:column headerText="Администратор" sortBy="#{g.adminName}" filterBy="#{g.adminName}" filterMatchMode="exact">#{g.adminName}</p:column>
+                        <p:column headerText="Действия" styleClass="row-actions">
+                                <p:commandButton value="Открыть" action="#{groups.prepareView(g.id)}" process="@this"
+                                                 update=":detailForm:content :pageMessages"
+                                                 oncomplete="if (!args.validationFailed) PF('detailDialog').show()"/>
+                                <p:commandButton value="Изменить" action="#{groups.prepareEdit(g.id)}" process="@this" resetValues="true"
+                                                 update=":editorForm :pageMessages"
+                                                 oncomplete="if (!args.validationFailed) PF('editorDialog').show()"/>
+                                <p:commandButton value="Удалить" action="#{groups.prepareDelete(g.id)}" process="@this"
+                                                 update=":deleteForm :pageMessages"
+                                                 oncomplete="if (!args.validationFailed) PF('deleteDialog').show()"/>
+                        </p:column>
+                    </p:dataTable>
+                </div>
+            </h:form>
+        </section>
+
+        <section class="panel" id="special">
+            <div class="panel-heading"><h2>Специальные операции</h2></div>
+            <h:panelGroup id="specialResults" layout="block" styleClass="result-grid">
+                    <div class="result-card">
+                        <span class="result-label">Минимальное shouldBeExpelled</span>
+                        <h:panelGroup rendered="#{special.minimum ne null}" layout="block" styleClass="result-value">
+                            <strong>Группа #{special.minimum.name} (ID #{special.minimum.id})</strong>
+                            <span>#{special.minimum.shouldBeExpelled}</span>
+                        </h:panelGroup>
+                        <h:outputText rendered="#{special.minimum eq null}" value="Групп нет"/>
+                    </div>
+                    <div class="result-card">
+                        <span class="result-label">Максимальная дата создания</span>
+                        <h:panelGroup rendered="#{special.newest ne null}" layout="block" styleClass="result-value">
+                            <strong>Группа #{special.newest.name} (ID #{special.newest.id})</strong>
+                            <span><h:outputText value="#{special.newest.creationDate}"><f:convertDateTime pattern="dd.MM.yyyy HH:mm" timeZone="Europe/Moscow"/></h:outputText></span>
+                        </h:panelGroup>
+                        <h:outputText rendered="#{special.newest eq null}" value="Групп нет"/>
+                    </div>
+                    <div class="result-card">
+                        <span class="result-label">Количество по shouldBeExpelled</span>
+                        <p:dataTable value="#{special.counts}" var="row" emptyMessage="Групп нет" styleClass="compact-table">
+                            <p:column headerText="Значение">#{row.value}</p:column>
+                            <p:column headerText="Групп">#{row.count}</p:column>
+                        </p:dataTable>
+                    </div>
+            </h:panelGroup>
+            <h:form id="specialForm" styleClass="special-form">
+                <p:messages id="messages" showIcon="false" closable="true"/>
+                <div class="fields">
+                    <h:outputLabel for="group" value="Группа"/>
+                    <h:selectOneMenu id="group" value="#{special.groupId}" required="true" requiredMessage="Выберите группу">
+                        <f:selectItem itemLabel="Выберите группу" itemValue="#{null}" noSelectionOption="true"/>
+                        <f:selectItems value="#{special.groups}" var="g" itemLabel="Группа #{g.name} (ID #{g.id})" itemValue="#{g.id}"/>
+                        <p:ajax event="change" process="@this"/>
+                    </h:selectOneMenu>
+                    <h:outputLabel for="form" value="Новая форма обучения"/>
+                    <h:selectOneMenu id="form" value="#{special.form}">
+                        <f:selectItem itemLabel="Выберите форму" itemValue="#{null}"/>
+                        <f:selectItems value="#{special.forms}"/>
+                    </h:selectOneMenu>
+                </div>
+                <div class="actions">
+                    <p:commandButton value="Добавить студента" action="#{special.addStudent}" process="@form"
+                                     update=":specialForm:messages :specialResults :listForm:table"/>
+                    <p:commandButton value="Сменить форму обучения" action="#{special.changeEducation}" process="@form"
+                                     update=":specialForm:messages :specialResults :listForm:table"/>
+                </div>
+            </h:form>
+        </section>
+
+        <p:dialog widgetVar="editorDialog" header="#{groups.editing ? 'Изменить группу' : 'Создать группу'}"
+                  modal="true" width="700" closeOnEscape="true">
+            <h:form id="editorForm">
+                <p:messages id="formMessages" showIcon="false" closable="true"/>
+                <p class="muted">Координаты и администратора можно добавить на странице <h:link outcome="catalog" value="связанных объектов"/>.</p>
+                <ui:include src="/group-fields.xhtml"/>
+                <div class="actions dialog-actions">
+                    <p:commandButton value="Сохранить" action="#{groups.saveInline}" process="@form"
+                                     update=":editorForm:formMessages :pageMessages :listForm:table :groupTotal :specialForm:group :specialResults :detailForm:content"
+                                     oncomplete="if (!args.validationFailed) PF('editorDialog').hide()" styleClass="primary-button"/>
+                    <p:commandButton value="Отмена" type="button" onclick="PF('editorDialog').hide()" styleClass="quiet-button"/>
+                </div>
+            </h:form>
+        </p:dialog>
+
+        <p:dialog widgetVar="detailDialog" header="Информация о группе"
+                  modal="true" width="760" closeOnEscape="true">
+            <h:form id="detailForm">
+                <h:panelGroup id="content" layout="block">
+                    <h:panelGroup rendered="#{groups.selectedGroup ne null}">
+                        <div class="detail-title">#{groups.selectedGroup.name}<span class="id-cell">ID #{groups.selectedGroup.id}</span></div>
+                        <table class="detail">
+                            <tr><th>Координаты</th><td>#{groups.selectedGroup.coordinates}</td></tr>
+                            <tr><th>Дата создания</th><td><h:outputText value="#{groups.selectedGroup.creationDate}"><f:convertDateTime pattern="dd.MM.yyyy HH:mm:ss" timeZone="Europe/Moscow"/></h:outputText></td></tr>
+                            <tr><th>Студентов</th><td>#{groups.selectedGroup.studentsCount}</td></tr>
+                            <tr><th>Отчисленных</th><td>#{groups.selectedGroup.expelledStudents}</td></tr>
+                            <tr><th>Переведённых</th><td>#{groups.selectedGroup.transferredStudents}</td></tr>
+                            <tr><th>Форма обучения</th><td>#{groups.selectedGroup.formOfEducation}</td></tr>
+                            <tr><th>Должны быть отчислены</th><td>#{groups.selectedGroup.shouldBeExpelled}</td></tr>
+                            <tr><th>Средний балл</th><td>#{groups.selectedGroup.averageMark}</td></tr>
+                            <tr><th>Семестр</th><td>#{groups.selectedGroup.semesterEnum}</td></tr>
+                        </table>
+                        <h:panelGroup rendered="#{groups.selectedGroup.groupAdmin ne null}">
+                            <h3>Администратор</h3>
+                            <table class="detail">
+                                <tr><th>Имя</th><td>#{groups.selectedGroup.groupAdmin.name}</td></tr>
+                                <tr><th>Цвет глаз / волос</th><td>#{groups.selectedGroup.groupAdmin.eyeColor} / #{groups.selectedGroup.groupAdmin.hairColor}</td></tr>
+                                <tr><th>Местоположение</th><td>#{groups.selectedGroup.groupAdmin.location}</td></tr>
+                                <tr><th>Название местоположения</th><td>#{groups.selectedGroup.groupAdmin.location.name}</td></tr>
+                                <tr><th>Дата рождения</th><td><h:outputText value="#{groups.selectedGroup.groupAdmin.birthday}"><f:convertDateTime pattern="dd.MM.yyyy" timeZone="Europe/Moscow"/></h:outputText></td></tr>
+                                <tr><th>Паспорт</th><td>#{groups.selectedGroup.groupAdmin.passportID}</td></tr>
+                                <tr><th>Гражданство</th><td>#{groups.selectedGroup.groupAdmin.nationality}</td></tr>
+                            </table>
+                        </h:panelGroup>
+                        <div class="actions dialog-actions">
+                            <p:commandButton value="Изменить" action="#{groups.prepareEdit(groups.selectedGroup.id)}" process="@this" resetValues="true"
+                                             update=":editorForm :pageMessages"
+                                             oncomplete="if (!args.validationFailed) { PF('detailDialog').hide(); PF('editorDialog').show(); }"/>
+                            <p:commandButton value="Удалить" action="#{groups.prepareDelete(groups.selectedGroup.id)}" process="@this"
+                                             update=":deleteForm :pageMessages"
+                                             oncomplete="if (!args.validationFailed) { PF('detailDialog').hide(); PF('deleteDialog').show(); }"/>
+                        </div>
+                    </h:panelGroup>
+                    <h:outputText rendered="#{groups.selectedGroup eq null}" value="Группа удалена или не найдена"/>
+                </h:panelGroup>
+            </h:form>
+        </p:dialog>
+
+        <p:dialog widgetVar="deleteDialog" header="Удалить группу"
+                  modal="true" width="520" closeOnEscape="true">
+            <h:form id="deleteForm">
+                <p:messages id="messages" showIcon="false" closable="true"/>
+                <h:panelGroup rendered="#{groups.selectedGroup ne null}">
+                    <p>Удалить группу <strong>#{groups.selectedGroup.name}</strong> (ID #{groups.selectedGroup.id})?</p>
+                    <div class="actions dialog-actions">
+                        <p:commandButton value="Удалить" action="#{groups.deleteInline}" process="@form"
+                                         update=":deleteForm:messages :pageMessages :listForm:table :groupTotal :specialForm:group :specialResults :detailForm:content"
+                                         oncomplete="if (!args.validationFailed) PF('deleteDialog').hide()" styleClass="primary-button"/>
+                        <p:commandButton value="Отмена" type="button" onclick="PF('deleteDialog').hide()" styleClass="quiet-button"/>
+                    </div>
+                </h:panelGroup>
+            </h:form>
+        </p:dialog>
+    </ui:define>
+</ui:composition>
