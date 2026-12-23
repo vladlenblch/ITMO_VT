@@ -1,0 +1,220 @@
+@startuml Datalogical
+title Даталогическая модель базы данных системы аренды вычислительных мощностей
+hide circle
+hide methods
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam dpi 150
+skinparam nodesep 50
+skinparam ranksep 70
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  HeaderBackgroundColor #E8E8E8
+  AttributeFontSize 12
+}
+
+class "account" as account {
+  {field} <u>id</u> : bigserial <<PK>>
+  {field} login : varchar(64) <<UQ, NN>>
+  {field} password_hash : varchar(255) <<NN>>
+  {field} trust_score : numeric(5,2) <<NN>>
+  {field} violation_count : integer <<NN>>
+  {field} created_at : timestamptz <<NN>>
+}
+class "equipment" as equipment {
+  {field} <u>id</u> : bigserial <<PK>>
+  {field} owner_id : bigint <<FK, NN>>
+  {field} cpu : varchar(128) <<NN>>
+  {field} ram_gb : integer <<NN>>
+  {field} gpu : varchar(128)
+  {field} video_memory_gb : integer
+  {field} storage_gb : integer <<NN>>
+  {field} network_mbps : integer <<NN>>
+  {field} software_environment : varchar(255) <<NN>>
+  {field} status : varchar(16) <<NN>>
+}
+class "offer" as offer {
+  {field} <u>id</u> : bigserial <<PK>>
+  {field} equipment_id : bigint <<FK>>
+  {field} cluster_id : bigint <<FK>>
+  {field} timezone : varchar(64) <<NN>>
+  {field} publication_status : varchar(16) <<NN>>
+  {field} published_at : timestamptz
+}
+class "availability_period" as availability_period {
+  {field} <u>id</u> : bigserial <<PK>>
+  {field} offer_id : bigint <<FK, NN>>
+  {field} starts_at : timestamptz <<NN>>
+  {field} ends_at : timestamptz <<NN>>
+}
+class "tariff" as tariff {
+  {field} <u>id</u> : bigserial <<PK>>
+  {field} offer_id : bigint <<FK, NN>>
+  {field} day_of_week : smallint <<NN>>
+  {field} time_from : time <<NN>>
+  {field} time_to : time <<NN>>
+  {field} price_per_hour : numeric(12,2) <<NN>>
+}
+class "cluster" as cluster {
+  {field} <u>id</u> : bigserial <<PK>>
+  {field} initiator_id : bigint <<FK, NN>>
+  {field} status : varchar(16) <<NN>>
+  {field} responsibility_terms : text <<NN>>
+  {field} income_distribution_terms : text <<NN>>
+  {field} created_at : timestamptz <<NN>>
+}
+class "cluster_inclusion" as cluster_inclusion {
+  {field} <u>id</u> : bigserial <<PK>>
+  {field} cluster_id : bigint <<FK, NN>>
+  {field} equipment_id : bigint <<FK, NN>>
+  {field} income_share : numeric(5,2) <<NN>>
+  {field} available_from : timestamptz <<NN>>
+  {field} available_to : timestamptz <<NN>>
+  {field} status : varchar(16) <<NN>>
+}
+class "inclusion_consent" as inclusion_consent {
+  {field} <u>id</u> : bigserial <<PK>>
+  {field} inclusion_id : bigint <<FK, NN>>
+  {field} account_id : bigint <<FK, NN>>
+  {field} confirmed_at : timestamptz <<NN>>
+}
+class "rental" as rental {
+  {field} <u>id</u> : bigserial <<PK>>
+  {field} offer_id : bigint <<FK, NN>>
+  {field} tenant_id : bigint <<FK, NN>>
+  {field} provider_id : bigint <<FK, NN>>
+  {field} starts_at : timestamptz <<NN>>
+  {field} ends_at : timestamptz <<NN>>
+  {field} agreed_cost : numeric(12,2) <<NN>>
+  {field} accepted_terms : text <<NN>>
+  {field} status : varchar(16) <<NN>>
+  {field} access_granted_at : timestamptz
+  {field} access_revoked_at : timestamptz
+  {field} created_at : timestamptz <<NN>>
+}
+class "rental_resource" as rental_resource {
+  {field} <u>rental_id</u> : bigint <<PK, FK>>
+  {field} <u>equipment_id</u> : bigint <<PK, FK>>
+}
+class "deposit" as deposit {
+  {field} <u>id</u> : bigserial <<PK>>
+  {field} rental_id : bigint <<FK, NN>>
+  {field} account_id : bigint <<FK, NN>>
+  {field} party : varchar(16) <<NN>>
+  {field} amount : numeric(12,2) <<NN>>
+  {field} status : varchar(16) <<NN>>
+  {field} rules_version : varchar(16) <<NN>>
+  {field} account_age_days : integer <<NN>>
+  {field} completed_rentals : integer <<NN>>
+  {field} violation_count : integer <<NN>>
+  {field} trust_score : numeric(5,2) <<NN>>
+}
+class "insurance_agreement" as insurance_agreement {
+  {field} <u>id</u> : bigserial <<PK>>
+  {field} rental_id : bigint <<FK, UQ, NN>>
+  {field} version : varchar(16) <<NN>>
+  {field} agreement_text : text <<NN>>
+  {field} tenant_signed_at : timestamptz
+  {field} provider_signed_at : timestamptz
+}
+class "financial_operation" as financial_operation {
+  {field} <u>id</u> : bigserial <<PK>>
+  {field} account_id : bigint <<FK, NN>>
+  {field} rental_id : bigint <<FK>>
+  {field} deposit_id : bigint <<FK>>
+  {field} operation_type : varchar(16) <<NN>>
+  {field} amount : numeric(12,2) <<NN>>
+  {field} status : varchar(16) <<NN>>
+  {field} request_identifier : uuid <<UQ, NN>>
+  {field} created_at : timestamptz <<NN>>
+}
+class "incident" as incident {
+  {field} <u>id</u> : bigserial <<PK>>
+  {field} rental_id : bigint <<FK, NN>>
+  {field} reporter_id : bigint <<FK, NN>>
+  {field} compensation_operation_id : bigint <<FK, UQ>>
+  {field} description : text <<NN>>
+  {field} status : varchar(16) <<NN>>
+  {field} clause_reference : varchar(255)
+  {field} created_at : timestamptz <<NN>>
+}
+class "incident_evidence" as incident_evidence {
+  {field} <u>id</u> : bigserial <<PK>>
+  {field} incident_id : bigint <<FK, NN>>
+  {field} description : text <<NN>>
+  {field} file_reference : varchar(255) <<NN>>
+}
+class "withdrawal_request" as withdrawal_request {
+  {field} <u>id</u> : bigserial <<PK>>
+  {field} equipment_id : bigint <<FK, NN>>
+  {field} provider_id : bigint <<FK, NN>>
+  {field} reason : text <<NN>>
+  {field} withdrawal_from : timestamptz <<NN>>
+  {field} withdrawal_to : timestamptz
+  {field} status : varchar(16) <<NN>>
+  {field} created_at : timestamptz <<NN>>
+}
+class "rental_settlement" as rental_settlement {
+  {field} <u>id</u> : bigserial <<PK>>
+  {field} withdrawal_id : bigint <<FK, NN>>
+  {field} rental_id : bigint <<FK, NN>>
+  {field} response_deadline : timestamptz <<NN>>
+  {field} resolution : varchar(16)
+  {field} settlement_details : text
+  {field} tenant_confirmed : boolean <<NN>>
+  {field} provider_confirmed : boolean <<NN>>
+}
+class "notification" as notification {
+  {field} <u>id</u> : bigserial <<PK>>
+  {field} account_id : bigint <<FK, NN>>
+  {field} kind : varchar(32) <<NN>>
+  {field} object_type : varchar(32) <<NN>>
+  {field} object_id : bigint <<NN>>
+  {field} text : text <<NN>>
+  {field} created_at : timestamptz <<NN>>
+  {field} read_at : timestamptz
+}
+class "audit_log" as audit_log {
+  {field} <u>id</u> : bigserial <<PK>>
+  {field} account_id : bigint <<FK>>
+  {field} action_type : varchar(32) <<NN>>
+  {field} object_type : varchar(32) <<NN>>
+  {field} object_id : bigint <<NN>>
+  {field} result : varchar(16) <<NN>>
+  {field} created_at : timestamptz <<NN>>
+}
+
+account "1" -- "M" equipment : owner_id
+equipment "1" -- "M" offer : equipment_id
+cluster "1" -- "M" offer : cluster_id
+offer "1" -- "M" availability_period : offer_id
+offer "1" -- "M" tariff : offer_id
+account "1" -- "M" cluster : initiator_id
+cluster "1" -- "M" cluster_inclusion : cluster_id
+equipment "1" -- "M" cluster_inclusion : equipment_id
+cluster_inclusion "1" -- "M" inclusion_consent : inclusion_id
+account "1" -- "M" inclusion_consent : account_id
+offer "1" -- "M" rental : offer_id
+account "1" -- "M" rental : tenant_id
+account "1" -- "M" rental : provider_id
+rental "1" -- "M" rental_resource : rental_id
+equipment "1" -- "M" rental_resource : equipment_id
+rental "1" -- "M" deposit : rental_id
+account "1" -- "M" deposit : account_id
+rental "1" -- "0..1" insurance_agreement : rental_id
+rental "1" -- "M" financial_operation : rental_id
+account "1" -- "M" financial_operation : account_id
+deposit "1" -- "M" financial_operation : deposit_id
+rental "1" -- "M" incident : rental_id
+account "1" -- "M" incident : reporter_id
+financial_operation "1" -- "0..1" incident : compensation_operation_id
+incident "1" -- "M" incident_evidence : incident_id
+equipment "1" -- "M" withdrawal_request : equipment_id
+account "1" -- "M" withdrawal_request : provider_id
+withdrawal_request "1" -- "M" rental_settlement : withdrawal_id
+rental "1" -- "M" rental_settlement : rental_id
+account "1" -- "M" notification : account_id
+account "1" -- "M" audit_log : account_id
+@enduml

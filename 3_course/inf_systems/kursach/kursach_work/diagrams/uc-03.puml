@@ -1,0 +1,49 @@
+@startuml UC-03
+title Диаграмма прецедентов UC-03 «Создание вычислительного кластера»
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam dpi 150
+skinparam nodesep 30
+skinparam ranksep 50
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  ArrowColor #000000
+}
+actor "Провайдер-\nинициатор" as Initiator
+actor "Провайдер-\nучастник" as Participant
+
+rectangle "Система аренды вычислительных мощностей" {
+  usecase "UC-03\nСоздание\nвычислительного кластера" as UC03
+  usecase "1. Предложение состава\nоборудования кластера" as S1
+  usecase "2. Согласование состава\nи периодов предоставления\nресурсов" as S2
+  usecase "3. Согласование ответственности\nи распределения дохода\nот аренды кластера" as S3
+  usecase "4. Проверка доступности\nоборудования и отсутствия\nпротиворечий обязательствам" as S4
+  usecase "5. Подтверждение включения\nоборудования и условий\nучастия" as S5
+  usecase "6. Создание кластера и\nсохранение состава и условий\nучастия" as S6
+}
+
+UC03 .down.> S1 : <<include>>
+UC03 .down.> S2 : <<include>>
+UC03 .down.> S3 : <<include>>
+UC03 .down.> S4 : <<include>>
+UC03 .down.> S5 : <<include>>
+UC03 .down.> S6 : <<include>>
+
+Initiator -down- S1
+Initiator -down- S2
+Initiator -down- S3
+Initiator -down- S5
+Participant -down- S2
+Participant -down- S3
+Participant -down- S5
+
+S1 -[hidden]right- S2
+S2 -[hidden]right- S3
+S4 -[hidden]right- S5
+S5 -[hidden]right- S6
+S1 -[hidden]down- S4
+S2 -[hidden]down- S5
+S3 -[hidden]down- S6
+@enduml

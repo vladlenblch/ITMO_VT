@@ -1,0 +1,19 @@
+spring:
+  mvc:
+    problemdetails:
+      enabled: true
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  sql:
+    init:
+      mode: never
+  jackson:
+    deserialization:
+      fail-on-null-for-primitives: true
+server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  port: ${SERVER_PORT:8080}
+springdoc:
+  paths-to-match: /api/**

@@ -1,0 +1,61 @@
+@startuml UC-02
+title Диаграмма прецедентов UC-02 «Вывод оборудования из эксплуатации»
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam dpi 150
+skinparam nodesep 30
+skinparam ranksep 50
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  ArrowColor #000000
+}
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+}
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+}
+actor "Провайдер" as Provider
+actor "Затронутый\nарендатор" as Tenant
+
+rectangle "Система аренды вычислительных мощностей" {
+  usecase "UC-02\nВывод оборудования\nиз эксплуатации" as UC02
+  usecase "1. Подача заявки на вывод\n(оборудование, причина,\nпредполагаемая дата)" as S1
+  usecase "2. Проверка обязательств\nи определение затрагиваемых\nаренд" as S2
+  usecase "3. Ознакомление с условиями\nпрекращения предоставления\nоборудования" as S3
+  usecase "4. Подтверждение вывода\nоборудования" as S4
+  usecase "5. Фиксация даты вывода\nи исключение оборудования\nиз предложений" as S5
+  usecase "Перенос даты вывода\nоборудования" as E1
+  usecase "Урегулирование обязательств\nпо затронутым арендам" as E2
+  usecase "Отмена заявки\nна вывод" as E3
+}
+
+UC02 .down.> S1 : <<include>>
+UC02 .down.> S2 : <<include>>
+UC02 .down.> S3 : <<include>>
+UC02 .down.> S4 : <<include>>
+UC02 .down.> S5 : <<include>>
+E1 .down.> UC02 : <<extend>>\n[вывод затрагивает аренды]
+E2 .down.> UC02 : <<extend>>\n[вывод затрагивает аренды]
+E3 .down.> UC02 : <<extend>>\n[заявка отменена провайдером]
+
+S1 -[hidden]right- S2
+S2 -[hidden]right- S3
+S3 -[hidden]right- S4
+S4 -[hidden]right- S5
+E1 -[hidden]right- E3
+E3 -[hidden]right- E2
+UC02 -[hidden]down- S3
+
+Provider -down- S1
+Provider -down- S3
+Provider -down- S4
+Provider -down- E1
+Provider -down- E2
+Provider -down- E3
+Tenant -down- E2
+@enduml

@@ -1,0 +1,53 @@
+@startuml UC-04
+title Диаграмма прецедентов UC-04 «Присоединение к вычислительному кластеру»
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam dpi 150
+skinparam nodesep 30
+skinparam ranksep 50
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  ArrowColor #000000
+}
+actor "Присоединяющийся\nпровайдер" as Joiner
+actor "Действующий\nучастник кластера" as Member
+
+rectangle "Система аренды вычислительных мощностей" {
+  usecase "UC-04\nПрисоединение\nк вычислительному кластеру" as UC04
+  usecase "1. Выбор кластера и\nознакомление с составом\nи условиями участия" as S1
+  usecase "2. Предложение оборудования\nи периодов предоставления" as S2
+  usecase "3. Проверка принадлежности,\nдоступности оборудования\nи обязательств" as S3
+  usecase "4. Согласование изменения\nсостава и периодов\nпредоставления ресурсов" as S4
+  usecase "5. Согласование ответственности\nи распределения дохода" as S5
+  usecase "6. Подтверждение\nсогласованных условий" as S6
+  usecase "7. Включение оборудования\nв кластер и сохранение\nусловий участия" as S7
+}
+
+UC04 .down.> S1 : <<include>>
+UC04 .down.> S2 : <<include>>
+UC04 .down.> S3 : <<include>>
+UC04 .down.> S4 : <<include>>
+UC04 .down.> S5 : <<include>>
+UC04 .down.> S6 : <<include>>
+UC04 .down.> S7 : <<include>>
+
+Joiner -down- S1
+Joiner -down- S2
+Joiner -down- S4
+Joiner -down- S5
+Joiner -down- S6
+Member -down- S4
+Member -down- S5
+Member -down- S6
+
+S1 -[hidden]right- S2
+S2 -[hidden]right- S3
+S3 -[hidden]right- S4
+S5 -[hidden]right- S6
+S6 -[hidden]right- S7
+S1 -[hidden]down- S5
+S2 -[hidden]down- S6
+S3 -[hidden]down- S7
+@enduml

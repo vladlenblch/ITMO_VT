@@ -1,0 +1,96 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam class {
+  BackgroundColor #eef4fc
+  BorderColor #375a83
+}
+hide empty members
+
+package "controller · Spring MVC" {
+  class CatalogController
+  class RentalController
+  class WithdrawalController
+  class ClusterController
+  class ClusterJoinController
+  class NotificationController
+}
+package "service" {
+  class CatalogService {
+    +registerEquipment(actor, request)
+    +publishOffer(actor, request)
+    +availability(offer, start, end)
+  }
+  class RentalService {
+    +book(actor, offer, start, end, acceptedTerms)
+    +confirm(actor, rental)
+    +details(actor, rental)
+  }
+  class WithdrawalService {
+    +submit(...)
+    +confirm(...)
+    +proposeSettlement(...)
+    +consentSettlement(...)
+  }
+  class ClusterService {
+    +propose(...)
+    +consentCreation(...)
+    +activate(...)
+    +proposeJoin(...)
+    +consentJoin(...)
+  }
+  class NotificationService {
+    +list(actor, paging)
+    +markRead(actor, id)
+  }
+}
+package "repository" {
+  interface EquipmentRepository <<JPA>>
+  interface OfferRepository <<JPA>>
+  interface RentalRepository <<JPA>>
+  class CatalogDataRepository <<JDBC>>
+  class WithdrawalRepository <<JDBC>>
+  class RentalDataRepository <<JDBC>>
+  class ClusterRepository <<JDBC>>
+  class NotificationRepository <<JDBC>>
+  class DatabaseOperations <<JDBC>> {
+    +isFree(...)
+    +isAvailable(...)
+    +rent(...)
+    +withdraw(...)
+    +activateCluster(...)
+    +joinCluster(...)
+  }
+}
+package "model · JPA" {
+  entity Equipment
+  entity Offer
+  entity Rental
+}
+CatalogController ..> CatalogService
+RentalController ..> RentalService
+WithdrawalController ..> WithdrawalService
+ClusterController ..> ClusterService
+ClusterJoinController ..> ClusterService
+NotificationController ..> NotificationService
+CatalogService ..> EquipmentRepository
+CatalogService ..> OfferRepository
+CatalogService ..> CatalogDataRepository
+CatalogService ..> DatabaseOperations
+RentalService ..> RentalRepository
+RentalService ..> RentalDataRepository
+WithdrawalService ..> CatalogDataRepository
+RentalService ..> DatabaseOperations
+WithdrawalService ..> WithdrawalRepository
+WithdrawalService ..> RentalDataRepository
+WithdrawalService ..> NotificationRepository
+WithdrawalService ..> DatabaseOperations
+ClusterService ..> ClusterRepository
+ClusterService ..> DatabaseOperations
+NotificationService ..> NotificationRepository
+EquipmentRepository ..> Equipment
+OfferRepository ..> Offer
+RentalRepository ..> Rental
+@enduml

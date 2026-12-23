@@ -1,0 +1,65 @@
+@startuml UC-01
+title Диаграмма прецедентов UC-01 «Оформление аренды вычислительных мощностей»
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam dpi 150
+skinparam nodesep 30
+skinparam ranksep 50
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  ArrowColor #000000
+}
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+}
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+}
+actor "Арендатор" as Tenant
+actor "Провайдер" as Provider
+
+rectangle "Система аренды вычислительных мощностей" {
+  usecase "UC-01\nОформление аренды\nвычислительных мощностей" as UC01
+  usecase "6. Оформление страхового\nсоглашения" as S8
+  usecase "1. Указание периода\nиспользования ресурсов" as S1
+  usecase "2. Проверка доступности\nресурсов" as S2
+  usecase "4. Подтверждение\nпредоставления ресурсов" as S4
+  usecase "3. Принятие условий\nи оплата аренды" as S3
+  usecase "7а. Проверка обязательств,\nфиксация аренды,\nзакрепление ресурсов" as S6
+  usecase "5б. Внесение залога\nпровайдера" as S5b
+  usecase "5а. Внесение залога\nарендатора" as S5a
+  usecase "7б. Предоставление сведений\nоб оформленной аренде" as S7
+}
+
+S8 .right.> UC01 : <<extend>>\n[страхование предусмотрено\nусловиями аренды]
+UC01 .down.> S1 : <<include>>
+UC01 .down.> S2 : <<include>>
+UC01 .down.> S4 : <<include>>
+UC01 .down.> S3 : <<include>>
+UC01 .down.> S6 : <<include>>
+UC01 .down.> S5b : <<include>>
+UC01 .down.> S5a : <<include>>
+UC01 .down.> S7 : <<include>>
+
+S1 -[hidden]right- S2
+S2 -[hidden]right- S4
+S3 -[hidden]down- S1
+S3 -[hidden]right- S6
+S6 -[hidden]right- S5b
+S5a -[hidden]down- S3
+S5a -[hidden]right- S7
+
+Tenant -down- S1
+Tenant -down- S3
+Tenant -down- S5a
+Tenant -down- S8
+Tenant -down- S7
+Provider -down- S4
+Provider -down- S5b
+Provider -down- S7
+Provider -down- S8
+@enduml

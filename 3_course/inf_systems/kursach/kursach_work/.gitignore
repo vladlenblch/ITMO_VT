@@ -1,0 +1,25 @@
+# PlantUML
+/diagrams/tools/plantuml.jar
+
+# Document backup copies
+*.до_правок.docx
+*.перед_*.docx
+
+# Office lock files and temporary files
+~$*
+.~lock.*#
+*.tmp
+*.temp
+*.bak
+
+# Python caches
+__pycache__/
+*.py[cod]
+
+# OS metadata
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Local isolated worktrees
+.worktrees/

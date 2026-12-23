@@ -1,0 +1,45 @@
+@startuml Deployment
+title Диаграмма размещения системы аренды вычислительных мощностей
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam dpi 180
+skinparam node {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+}
+skinparam artifact {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+}
+skinparam database {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+}
+
+node "Компьютер пользователя\n«device»" as Client {
+  node "Веб-браузер\n«execution environment»\nChrome 155 / Firefox 157" as Browser {
+    artifact "Клиентское приложение\nVue 3 (SPA)" as SPA
+  }
+}
+
+node "Сервер helios\n«server»\nFreeBSD 14.5" as Helios {
+  node "Java 17\n«execution environment»" as JVM {
+    artifact "kursach.jar\n«executable»" as Jar {
+      artifact "Встроенный Tomcat\n«servlet container»\nприем HTTPS-запросов" as Tomcat
+      artifact "Spring MVC\nREST-контроллеры /api/**" as Api
+      artifact "Статические файлы Vue\nindex.html, assets/*.js, assets/*.css\n(classpath:/static, отдает Spring MVC)" as Static
+    }
+  }
+  artifact "Внешняя конфигурация\nадрес и учётные данные БД\n(вне JAR и клиентской сборки)" as Config
+  artifact "Хранилище ключей\nс самоподписанным\nсертификатом (PKCS#12)" as Keystore
+  database "PostgreSQL 18\n«database»\nтаблицы, ограничения, триггеры,\nPL/pgSQL-функции и процедуры" as Db
+}
+
+SPA --> Tomcat : «HTTPS через SSH-туннель»\nGET /, /assets/*, REST /api/**
+Tomcat --> Static : /, /assets/*
+Tomcat --> Api : /api/**
+Tomcat ..> Keystore : <<использует>>
+Api ..> Config : <<читает>>
+Api --> Db : «JDBC»\nlocalhost:5432
+@enduml

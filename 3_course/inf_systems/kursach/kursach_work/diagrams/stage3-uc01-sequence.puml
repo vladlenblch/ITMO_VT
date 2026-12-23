@@ -1,0 +1,28 @@
+@startuml
+title UC-01. Оформление аренды оборудования
+actor Арендатор as Tenant
+participant RentalController as Controller
+participant RentalService as Service
+participant DatabaseOperations as Operations
+participant RentalRepository as Repository
+database PostgreSQL as PG
+
+Tenant -> Controller: POST /api/rentals\nBookingRequest с tenantId
+Controller -> Service: book(tenantId, offerId, start, end, acceptedTerms)
+group Транзакция RentalService.book
+  Service -> Service: проверить период и принятие условий
+  Service -> Operations: rent(offerId, tenantId, start, end)
+  Operations -> PG: CALL uc_rent_compute(..., NULL::bigint)
+  PG -> PG: заблокировать оборудование, проверить доступность
+  PG -> PG: записать аренду, оплату и залоги
+  PG --> Operations: ID аренды (INOUT)
+  Operations --> Service: ID аренды
+  Service -> Repository: findByIdOrNull(id)
+  Repository -> PG: Hibernate: SELECT из rental
+  PG --> Repository: строка аренды
+  Repository --> Service: Rental
+  Service -> Service: проверить данные и собрать RentalView
+end
+Service --> Controller: RentalView
+Controller --> Tenant: 201 Created, JSON
+@enduml

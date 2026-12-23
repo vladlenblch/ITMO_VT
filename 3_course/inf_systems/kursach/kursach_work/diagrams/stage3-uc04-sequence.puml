@@ -1,0 +1,52 @@
+@startuml
+title UC-04. Присоединение узла к кластеру
+actor "Владелец нового узла" as Applicant
+actor "Владелец узла кластера" as Owner
+participant ClusterJoinController as Controller
+participant ClusterService as Service
+participant ClusterRepository as Repository
+participant DatabaseOperations as DB
+database PostgreSQL as PG
+
+Applicant -> Controller: POST /api/clusters/{clusterId}/join-proposals?actorId={applicantId}
+Controller -> Service: proposeJoin(actorId, clusterId, request)
+Service -> Repository: заблокировать кластер
+Repository -> PG: SELECT ... FOR UPDATE
+Service -> DB: isFree(узел, период)
+DB -> PG: SELECT is_equipment_free(...)
+Service -> Repository: сохранить включение и проект
+Repository -> PG: INSERT
+Service --> Controller: ID включения
+Controller -> Service: getJoinProposal(actorId, id)
+Service --> Controller: JoinProposal
+Controller --> Applicant: проект предложения, revision
+
+loop Каждый затронутый владелец подтверждает за себя
+  Owner -> Controller: PUT /api/join-proposals/{id}/consent\n?actorId={ownerId} (revision)
+  Controller -> Service: consentJoin(actorId, id, revision)
+  group Транзакция consentJoin
+    Service -> Repository: заблокировать кластер и прочитать условия
+    Repository -> PG: SELECT ... FOR UPDATE
+    Service -> Service: проверить участника, версию, снимок и доли
+    Service -> Repository: сохранить согласие
+    Repository -> PG: INSERT
+    alt Собраны все согласия
+      Service -> Repository: обновить доли и условия
+      Repository -> PG: UPDATE
+      Service -> DB: joinCluster(id, joiningOwner)
+      DB -> PG: CALL uc_join_cluster(...)
+      alt Процедура прошла
+        PG -> PG: перевести включение в active
+        Service --> Controller: true
+        Controller --> Owner: применено
+      else Процедура отклонила вступление
+        PG --> DB: ошибка
+        note over Service, PG: Откат долей, условий и последнего согласия
+      end
+    else Нужны остальные согласия
+      Service --> Controller: false
+      Controller --> Owner: ожидание остальных согласий
+    end
+  end
+end
+@enduml
